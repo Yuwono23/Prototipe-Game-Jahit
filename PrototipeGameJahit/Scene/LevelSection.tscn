@@ -1,0 +1,236 @@
+[gd_scene format=3 uid="uid://g61h0mx5nfp0"]
+
+[ext_resource type="Script" uid="uid://1ckx7i2yqyix" path="res://Script/level_section.gd" id="1_635rf"]
+[ext_resource type="Texture2D" uid="uid://by1kctnwp4k6h" path="res://Asset/UI/Level Section/BG_LevelSection.png" id="1_nju6j"]
+[ext_resource type="Texture2D" uid="uid://igkgag57chto" path="res://Asset/UI/Level Section/Back.png" id="2_syto6"]
+[ext_resource type="Texture2D" uid="uid://bbtcrmmp6daug" path="res://Asset/UI/Level Section/BG.png" id="3_4toqc"]
+[ext_resource type="Texture2D" uid="uid://dfnjwsm8mq8w3" path="res://Asset/UI/Level Section/Level3.png" id="4_go204"]
+[ext_resource type="Texture2D" uid="uid://gqi6tqrge2cx" path="res://Asset/UI/Level Section/Level1.png" id="5_8dyja"]
+[ext_resource type="Texture2D" uid="uid://byrr1bgruye2k" path="res://Asset/UI/Level Section/Level4.png" id="6_635rf"]
+[ext_resource type="Texture2D" uid="uid://rpg4o1fm21ee" path="res://Asset/UI/Level Section/LevelLocked.png" id="6_mdxa1"]
+[ext_resource type="FontFile" uid="uid://bbx57cdc57gqm" path="res://Asset/Font/Bubble/simply_rounded/Simply Rounded.ttf" id="7_fhka1"]
+[ext_resource type="Texture2D" uid="uid://ca1u5at2xkin5" path="res://Asset/UI/Level Section/Level2.png" id="7_mdxa1"]
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_0k2qt"]
+texture = ExtResource("2_syto6")
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_fhka1"]
+texture = ExtResource("2_syto6")
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_ksgjl"]
+texture = ExtResource("2_syto6")
+
+[sub_resource type="FontVariation" id="FontVariation_fhka1"]
+base_font = ExtResource("7_fhka1")
+spacing_glyph = 25
+
+[node name="LevelSection" type="Control" unique_id=1969565486]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -3.0
+offset_right = -3.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_635rf")
+
+[node name="TextureRect" type="TextureRect" parent="." unique_id=760702995]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = ExtResource("1_nju6j")
+
+[node name="TextureRect2" type="TextureRect" parent="." unique_id=707796370]
+layout_mode = 0
+offset_right = 1920.0
+offset_bottom = 1080.0
+texture = ExtResource("3_4toqc")
+
+[node name="BackButton" type="VBoxContainer" parent="." unique_id=14367031]
+layout_mode = 1
+anchors_preset = -1
+anchor_top = 0.98
+anchor_bottom = 1.0
+offset_left = 1.0
+offset_top = -78.400024
+offset_right = 101.0
+grow_vertical = 0
+
+[node name="Button" type="Button" parent="BackButton" unique_id=109637301]
+custom_minimum_size = Vector2(200, 200)
+layout_mode = 2
+theme_override_styles/normal = SubResource("StyleBoxTexture_0k2qt")
+theme_override_styles/pressed = SubResource("StyleBoxTexture_fhka1")
+theme_override_styles/hover = SubResource("StyleBoxTexture_ksgjl")
+
+[node name="Section1" type="TextureButton" parent="." unique_id=1677596405]
+custom_minimum_size = Vector2(0, 2.615)
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -452.0
+offset_top = -211.0
+offset_right = -59.0
+offset_bottom = 182.0
+grow_horizontal = 2
+grow_vertical = 2
+texture_normal = ExtResource("4_go204")
+ignore_texture_size = true
+stretch_mode = 0
+
+[node name="LockIcon" type="TextureRect" parent="Section1" unique_id=1292918602]
+layout_mode = 0
+offset_left = 95.0
+offset_top = 150.0
+offset_right = 295.0
+offset_bottom = 350.0
+texture = ExtResource("6_mdxa1")
+expand_mode = 1
+
+[node name="SectionName" type="Label" parent="Section1" unique_id=1343089743]
+custom_minimum_size = Vector2(350, 350)
+layout_mode = 1
+anchors_preset = -1
+anchor_left = -1.2750001
+anchor_top = -0.83500004
+anchor_right = -1.2750001
+anchor_bottom = -0.83500004
+offset_left = 524.0751
+offset_top = 399.15503
+offset_right = 874.0751
+offset_bottom = 749.155
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0.15406251, 0.25375006, 0.54375, 1)
+theme_override_constants/outline_size = 40
+theme_override_fonts/font = SubResource("FontVariation_fhka1")
+theme_override_font_sizes/font_size = 70
+text = "LARA"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Section2" type="TextureButton" parent="." unique_id=1748250727]
+custom_minimum_size = Vector2(0, 2.615)
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = 65.0
+offset_top = -213.0
+offset_right = 458.0
+offset_bottom = 180.0
+grow_horizontal = 2
+grow_vertical = 2
+texture_normal = ExtResource("5_8dyja")
+ignore_texture_size = true
+stretch_mode = 0
+
+[node name="LockIcon" type="TextureRect" parent="Section2" unique_id=135390795]
+layout_mode = 0
+offset_left = 99.0
+offset_top = 152.0
+offset_right = 299.0
+offset_bottom = 352.0
+texture = ExtResource("6_mdxa1")
+expand_mode = 1
+
+[node name="SectionName" type="Label" parent="Section2" unique_id=297008073]
+custom_minimum_size = Vector2(350, 350)
+layout_mode = 1
+anchors_preset = -1
+anchor_left = -1.2750001
+anchor_top = -0.83500004
+anchor_right = -1.2750001
+anchor_bottom = -0.83500004
+offset_left = 524.0751
+offset_top = 360.15503
+offset_right = 874.0751
+offset_bottom = 710.155
+
+[node name="Section3" type="TextureButton" parent="." unique_id=1945668933]
+custom_minimum_size = Vector2(0, 2.615)
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -461.0
+offset_top = 144.0
+offset_right = -68.0
+offset_bottom = 537.0
+grow_horizontal = 2
+grow_vertical = 2
+texture_normal = ExtResource("6_635rf")
+ignore_texture_size = true
+stretch_mode = 0
+
+[node name="LockIcon" type="TextureRect" parent="Section3" unique_id=819134852]
+layout_mode = 0
+offset_left = 91.0
+offset_top = 170.0
+offset_right = 299.0
+offset_bottom = 378.0
+texture = ExtResource("6_mdxa1")
+expand_mode = 1
+
+[node name="SectionName" type="Label" parent="Section3" unique_id=2029125987]
+custom_minimum_size = Vector2(350, 350)
+layout_mode = 1
+anchors_preset = -1
+anchor_left = -1.2750001
+anchor_top = -0.83500004
+anchor_right = -1.2750001
+anchor_bottom = -0.83500004
+offset_left = 524.0751
+offset_top = 360.15503
+offset_right = 874.0751
+offset_bottom = 710.155
+
+[node name="Section4" type="TextureButton" parent="." unique_id=1296172918]
+custom_minimum_size = Vector2(0, 2.615)
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = 58.0
+offset_top = 173.0
+offset_right = 451.0
+offset_bottom = 566.0
+grow_horizontal = 2
+grow_vertical = 2
+texture_normal = ExtResource("7_mdxa1")
+ignore_texture_size = true
+stretch_mode = 0
+
+[node name="LockIcon" type="TextureRect" parent="Section4" unique_id=795592166]
+layout_mode = 0
+offset_left = 99.0
+offset_top = 148.0
+offset_right = 299.0
+offset_bottom = 348.0
+texture = ExtResource("6_mdxa1")
+expand_mode = 1
+
+[node name="SectionName" type="Label" parent="Section4" unique_id=601865796]
+custom_minimum_size = Vector2(350, 350)
+layout_mode = 1
+anchors_preset = -1
+anchor_left = -1.2750001
+anchor_top = -0.83500004
+anchor_right = -1.2750001
+anchor_bottom = -0.83500004
+offset_left = 524.0751
+offset_top = 360.15503
+offset_right = 874.0751
+offset_bottom = 710.155

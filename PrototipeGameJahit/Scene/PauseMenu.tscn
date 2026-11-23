@@ -1,0 +1,175 @@
+[gd_scene format=3 uid="uid://dakihpv8mcpo"]
+
+[ext_resource type="Script" uid="uid://dl0gt2i42ma5l" path="res://Script/PauseMenu.gd" id="1_5vuso"]
+[ext_resource type="Texture2D" uid="uid://ctsb4m74f6vyi" path="res://Asset/UI/setting.png" id="3_kwk25"]
+[ext_resource type="Texture2D" uid="uid://bcnjpmuvrftr4" path="res://Asset/UI/play.png" id="3_qslsu"]
+[ext_resource type="Texture2D" uid="uid://cym0uvtpu7xuo" path="res://Asset/UI/Play-Pressed.png" id="4_4msbn"]
+[ext_resource type="Texture2D" uid="uid://dsyrvso76254l" path="res://Asset/UI/Play-Hover.png" id="5_3o1w7"]
+[ext_resource type="FontFile" uid="uid://brqpg521bbf8s" path="res://Asset/Font/Bubble/simply_rounded/Simply Rounded Bold.ttf" id="6_qslsu"]
+[ext_resource type="Texture2D" uid="uid://crwf7kvsqggoa" path="res://Asset/UI/Setting-Pressed.png" id="7_so2lw"]
+[ext_resource type="Texture2D" uid="uid://dwefwibk3jk5a" path="res://Asset/UI/Setting-Hover.png" id="8_xdyg4"]
+[ext_resource type="Texture2D" uid="uid://dcxt0c48wpjon" path="res://Asset/UI/Home-Pressed.png" id="9_41g8f"]
+[ext_resource type="Texture2D" uid="uid://hymnmaj2s7oa" path="res://Asset/UI/Home-Hover.png" id="10_rw4pq"]
+
+[sub_resource type="CompressedTexture2D" id="CompressedTexture2D_q2f0n"]
+load_path = "res://.godot/imported/Panel-Pause.png-e2bbfc34fa5aeac437dba91171b4b05e.ctex"
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_0k2qt"]
+texture = SubResource("CompressedTexture2D_q2f0n")
+
+[sub_resource type="FontVariation" id="FontVariation_7evkl"]
+base_font = ExtResource("6_qslsu")
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_tv450"]
+texture = ExtResource("3_qslsu")
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_mccmf"]
+texture = ExtResource("4_4msbn")
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_l1n2m"]
+texture = ExtResource("5_3o1w7")
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_vl3ge"]
+texture = ExtResource("3_kwk25")
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_157kv"]
+texture = ExtResource("7_so2lw")
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_olw3t"]
+texture = ExtResource("8_xdyg4")
+
+[sub_resource type="CompressedTexture2D" id="CompressedTexture2D_olw3t"]
+load_path = "res://.godot/imported/home.png-09d248eef4a2e62cb20be3be7d53dd87.ctex"
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_1gv75"]
+texture = SubResource("CompressedTexture2D_olw3t")
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_qslsu"]
+texture = ExtResource("9_41g8f")
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_4msbn"]
+texture = ExtResource("10_rw4pq")
+
+[sub_resource type="CompressedTexture2D" id="CompressedTexture2D_kwk25"]
+load_path = "res://.godot/imported/pause.png-feb4a299977d295e20a296f27fa5e635.ctex"
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_28110"]
+texture = SubResource("CompressedTexture2D_kwk25")
+
+[sub_resource type="CompressedTexture2D" id="CompressedTexture2D_kej3r"]
+load_path = "res://.godot/imported/Pause-Pressed.png-d06d160f73ec2c2784f250f19c813769.ctex"
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_3o1w7"]
+texture = SubResource("CompressedTexture2D_kej3r")
+
+[sub_resource type="CompressedTexture2D" id="CompressedTexture2D_moybk"]
+load_path = "res://.godot/imported/Pause-Hover.png-c55a7543aa1be1d697e3658f742412a5.ctex"
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_so2lw"]
+texture = SubResource("CompressedTexture2D_moybk")
+
+[node name="PauseMenu" type="Control" unique_id=1203561406]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_5vuso")
+
+[node name="Panel" type="Panel" parent="." unique_id=489794415]
+custom_minimum_size = Vector2(900, 400)
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Panel PauseMenu" type="Panel" parent="Panel" unique_id=1254330087]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxTexture_0k2qt")
+
+[node name="VBoxContainer" type="VBoxContainer" parent="Panel/Panel PauseMenu" unique_id=507365028]
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -260.0
+offset_top = 100.0
+offset_right = 340.0
+offset_bottom = 311.0
+grow_horizontal = 2
+
+[node name="Label" type="Label" parent="Panel/Panel PauseMenu/VBoxContainer" unique_id=180042433]
+layout_mode = 2
+size_flags_vertical = 6
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 15
+theme_override_fonts/font = SubResource("FontVariation_7evkl")
+theme_override_font_sizes/font_size = 200
+text = "Pause"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="HBoxContainer" type="HBoxContainer" parent="Panel/Panel PauseMenu" unique_id=1403681050]
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -336.5
+offset_top = -328.96503
+offset_right = 328.5
+offset_bottom = -77.96503
+grow_horizontal = 2
+grow_vertical = 0
+size_flags_horizontal = 4
+size_flags_vertical = 4
+theme_override_constants/separation = -9
+alignment = 1
+
+[node name="Play" type="Button" parent="Panel/Panel PauseMenu/HBoxContainer" unique_id=1996058634]
+custom_minimum_size = Vector2(251, 251)
+layout_mode = 2
+theme_override_styles/normal = SubResource("StyleBoxTexture_tv450")
+theme_override_styles/pressed = SubResource("StyleBoxTexture_mccmf")
+theme_override_styles/hover = SubResource("StyleBoxTexture_l1n2m")
+
+[node name="Setting" type="Button" parent="Panel/Panel PauseMenu/HBoxContainer" unique_id=1509533223]
+custom_minimum_size = Vector2(251, 251)
+layout_mode = 2
+theme_override_styles/normal = SubResource("StyleBoxTexture_vl3ge")
+theme_override_styles/pressed = SubResource("StyleBoxTexture_157kv")
+theme_override_styles/hover = SubResource("StyleBoxTexture_olw3t")
+
+[node name="Home" type="Button" parent="Panel/Panel PauseMenu/HBoxContainer" unique_id=1086730043]
+custom_minimum_size = Vector2(251, 251)
+layout_mode = 2
+theme_override_styles/normal = SubResource("StyleBoxTexture_1gv75")
+theme_override_styles/pressed = SubResource("StyleBoxTexture_qslsu")
+theme_override_styles/hover = SubResource("StyleBoxTexture_4msbn")
+
+[node name="HBoxContainer" type="HBoxContainer" parent="Panel" unique_id=697157054]
+custom_minimum_size = Vector2(500, 191)
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -1918.0
+offset_bottom = 191.0
+grow_horizontal = 0
+
+[node name="Button" type="Button" parent="Panel/HBoxContainer" unique_id=192356508]
+custom_minimum_size = Vector2(191, 191)
+layout_mode = 2
+size_flags_horizontal = 10
+theme_override_styles/normal = SubResource("StyleBoxTexture_28110")
+theme_override_styles/pressed = SubResource("StyleBoxTexture_3o1w7")
+theme_override_styles/hover = SubResource("StyleBoxTexture_so2lw")
