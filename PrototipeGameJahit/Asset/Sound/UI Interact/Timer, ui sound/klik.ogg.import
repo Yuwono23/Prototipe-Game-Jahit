@@ -1,0 +1,19 @@
+[remap]
+
+importer="oggvorbisstr"
+type="AudioStreamOggVorbis"
+uid="uid://db58i6g652rud"
+path="res://.godot/imported/klik.ogg-e493870f5cebaa866f0a20c881c9811e.oggvorbisstr"
+
+[deps]
+
+source_file="res://Asset/Sound/UI Interact/Timer, ui sound/klik.ogg"
+dest_files=["res://.godot/imported/klik.ogg-e493870f5cebaa866f0a20c881c9811e.oggvorbisstr"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

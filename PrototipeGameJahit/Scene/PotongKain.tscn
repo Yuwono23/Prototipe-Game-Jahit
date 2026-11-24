@@ -206,4 +206,5 @@ offset_bottom = 1078.0
 layout_mode = 1
 
 [node name="HintOverlay" parent="." unique_id=103747666 instance=ExtResource("7_84fys")]
+visible = false
 judul_dialog_tutorial = "hint_potong_kain"

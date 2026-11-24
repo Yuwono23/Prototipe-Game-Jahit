@@ -4,6 +4,7 @@
 [ext_resource type="Texture2D" uid="uid://ct6ydg4efrq3b" path="res://Asset/Placeholder/pngwing.com.png" id="2_lk771"]
 [ext_resource type="Texture2D" uid="uid://bffxibxscosb7" path="res://Asset/Placeholder/pngwing.com (1).png" id="3_syxlu"]
 [ext_resource type="PackedScene" uid="uid://cv5n5e42vxxnw" path="res://Scene/TimerGlobal.tscn" id="4_fayku"]
+[ext_resource type="PackedScene" uid="uid://4yvyjymxqehv" path="res://Scene/Hint.tscn" id="5_lk771"]
 
 [node name="MasukinBenang" type="Control" unique_id=1563666824]
 layout_mode = 3
@@ -44,3 +45,10 @@ texture = ExtResource("3_syxlu")
 [node name="TimerGlobal" parent="." unique_id=1847264071 instance=ExtResource("4_fayku")]
 layout_mode = 0
 anchors_preset = 0
+anchor_left = 0.0
+anchor_right = 0.0
+offset_left = 0.0
+offset_right = 1851.0
+grow_horizontal = 1
+
+[node name="HintOverlay" parent="." unique_id=103747666 instance=ExtResource("5_lk771")]

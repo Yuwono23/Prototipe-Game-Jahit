@@ -4,89 +4,73 @@ extends Control
 @onready var bar_hijau = $JalurBiru/BarHijau
 @onready var jarum = $JalurBiru/Jarum
 @onready var bar_progres = $BarProgres
-@onready var timer_global = $TimerGlobal # Ambil referensi dari node baru
+@onready var timer_global = $TimerGlobal
 @onready var animasi_patch = $AnimasiPatch
-# [BARU] Referensi ke node HintOverlay di dalam scene
 @onready var node_hint = $HintOverlay
 
-# Pengaturan Fisika yang bisa diubah langsung di Inspector
 @export var gravitasi = 1200.0
 @export var daya_angkat = -2500.0
 @export var kecepatan_isi = 25.0
 @export var kecepatan_turun = 15.0
 @export var durasi_waktu: float = 10.0
-# Pengaturan Kecepatan Jarum AI
-@export var kecepatan_jarum = 150.0 
-var arah_jarum = 1 # 1 untuk bergerak ke bawah, -1 untuk ke atas
+@export var kecepatan_jarum = 280.0
+
 signal minigame_selesai(sukses: bool)
 
 var kecepatan_bar = 0.0
-var progres_jahit = 30.0 # Diberi modal awal 30% agar pemain tidak langsung kalah di detik pertama
+var progres_jahit = 30.0
 var target_y_jarum = 0.0
 var waktu_pindah_jarum = 0.0
 var game_aktif = false
-var tween_jarum: Tween # Simpan referensi Tween
-
+var layar_sedang_disentuh = false
+var timer_percikan = 0.0
 
 func _ready():
 	timer_global.waktu_habis.connect(_kalah)
 	bar_progres.value = progres_jahit
 	
-	# HAPUS BARIS INI: _mulai_animasi_jarum()
-	
 	node_hint.hint_selesai.connect(_mulai_minigame)
 	node_hint.mulai_tampilkan_hint()
 
 func _mulai_minigame():
-	print("Hint selesai, gameplay & timer minigame resmi dimulai!")
-	game_aktif = true # Baru boleh bergerak
-	_mulai_animasi_jarum() # Jarum baru boleh turun
+	game_aktif = true
+	layar_sedang_disentuh = false
+	_acak_posisi_jarum()
 	timer_global.mulai_timer(durasi_waktu)
+	AudioManager.play_sfx_loop("jahit", -2.0)
 
-func _mulai_animasi_jarum():
-	var batas_bawah = jalur_biru.size.y - jarum.size.y
-	
-	# Menghitung berapa lama waktu yang dibutuhkan untuk dari ujung ke ujung
-	# Rumus: Waktu = Jarak / Kecepatan
-	var durasi = batas_bawah / kecepatan_jarum
-	# Buat Tween yang mengulang (loop) tanpa batas
-	tween_jarum = create_tween().set_loops()
-	# Pastikan jarum mulai dari atas
-	jarum.position.y = 0.0
-	# 1. Animasi bergerak ke bawah dengan kecepatan stabil (Linear)
-	tween_jarum.tween_property(jarum, "position:y", batas_bawah, durasi).set_trans(Tween.TRANS_LINEAR)
-	# 2. Animasi bergerak kembali ke atas dengan kecepatan stabil
-	tween_jarum.tween_property(jarum, "position:y", 0.0, durasi).set_trans(Tween.TRANS_LINEAR)
+func _input(event):
+	if not game_aktif: return
+	if event is InputEventScreenTouch:
+		layar_sedang_disentuh = event.pressed
 	
 func _process(delta):
 	if not game_aktif: return
-	# 1. Fisika Bar Hijau (Input Pemain)
-	# Tekan Spasi, Klik Kiri, atau Sentuh Layar
-	if Input.is_action_pressed("ui_accept") or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+	
+	var menekan_input = Input.is_action_pressed("ui_accept") or \
+						Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or \
+						layar_sedang_disentuh
+						
+	if menekan_input:
 		kecepatan_bar += daya_angkat * delta
 	else:
 		kecepatan_bar += gravitasi * delta
 
 	bar_hijau.position.y += kecepatan_bar * delta
 
-	# Batasi pergerakan bar hijau agar tidak tembus ke luar jalur biru
 	var batas_bawah_bar = jalur_biru.size.y - bar_hijau.size.y
 	if bar_hijau.position.y < 0:
 		bar_hijau.position.y = 0
-		kecepatan_bar = 0 # Matikan momentum saat menabrak atap
+		kecepatan_bar = 0
 	elif bar_hijau.position.y > batas_bawah_bar:
 		bar_hijau.position.y = batas_bawah_bar
-		kecepatan_bar = 0 # Matikan momentum saat menabrak dasar
+		kecepatan_bar = 0
 		
-	# 2. Pergerakan AI Jarum
 	waktu_pindah_jarum -= delta
 	if waktu_pindah_jarum <= 0:
 		_acak_posisi_jarum()
 
-	# Bergerak mulus mengejar target posisi Y menggunakan lerp
-	jarum.position.y = lerp(jarum.position.y, target_y_jarum, 2.0 * delta)
-
-	# 3. Deteksi "Skill Check"
+	jarum.position.y = move_toward(jarum.position.y, target_y_jarum, kecepatan_jarum * delta)
 	_cek_progres(delta)
 
 func _cek_progres(delta):
@@ -94,60 +78,63 @@ func _cek_progres(delta):
 	var atas_bar = bar_hijau.position.y
 	var bawah_bar = bar_hijau.position.y + bar_hijau.size.y
 
-	# Jika jarum ada di dalam area bar hijau
 	if pusat_jarum >= atas_bar and pusat_jarum <= bawah_bar:
 		progres_jahit += kecepatan_isi * delta
-		bar_hijau.color = Color(0, 1, 0) # Berubah hijau terang
+		bar_hijau.color = Color(0.1, 1.0, 0.2)
+		bar_progres.modulate = Color(0.5, 1.2, 0.5)
 		
-		# [BARU] Ganti ke animasi normal jika jarum di area aman
+		# Percikan halus berkala saat jarum berada di dalam area aman
+		timer_percikan -= delta
+		if timer_percikan <= 0.0:
+			timer_percikan = 0.22
+			Juice.sparkle(self, jarum.global_position + jarum.size * 0.5, Color(0.4, 1.0, 0.5), 6)
+			
 		if animasi_patch.animation != "normal":
 			animasi_patch.play("normal")
-			
 	else:
 		progres_jahit -= kecepatan_turun * delta
-		bar_hijau.color = Color(0.5, 0.8, 0.5) # Hijau pudar jika meleset
-		
-		# [BARU] Ganti ke animasi khawatir jika jarum meleset
+		bar_hijau.color = Color(0.9, 0.45, 0.35)
+		bar_progres.modulate = Color(1.2, 0.6, 0.6)
 		if animasi_patch.animation != "khawatir":
 			animasi_patch.play("khawatir")
 
-	# Pastikan nilai tidak bocor di bawah 0 atau di atas 100
 	progres_jahit = clamp(progres_jahit, 0, 100)
 	bar_progres.value = progres_jahit
 
-	# 4. Kondisi Menang/Kalah
 	if progres_jahit >= 100:
 		_menang()
 	elif progres_jahit <= 0:
 		_kalah()
 
 func _acak_posisi_jarum():
-	# Mencari titik acak baru untuk didatangi jarum
 	var batas_bawah_jarum = jalur_biru.size.y - jarum.size.y
 	target_y_jarum = randf_range(0.0, batas_bawah_jarum)
-	
-	# Jarum akan diam di titik tersebut selama 0.5 - 1.5 detik sebelum pindah lagi
-	waktu_pindah_jarum = randf_range(0.5, 1.5) 
+	waktu_pindah_jarum = randf_range(0.6, 1.5) 
 
 func _menang():
+	if not game_aktif: return
 	game_aktif = false
 	timer_global.hentikan_timer()
-	if tween_jarum: tween_jarum.kill() # Hentikan jarum saat menang
+	AudioManager.stop_sfx_loop("jahit")
+	AudioManager.play_sfx("benar")
+	
+	var pos_progres = bar_progres.global_position + bar_progres.size * 0.5
+	Juice.pop(bar_progres, 1.15, 0.3)
+	Juice.sparkle(self, pos_progres, Color(1.0, 0.9, 0.3), 26)
+	Juice.teks_melayang(self, pos_progres - Vector2(80, 0), "RAPI!", Color(0.35, 1.0, 0.45))
 	minigame_selesai.emit(true)
-	print("Menang! Jahitan selesai dengan rapi.")
 
 func _kalah():
+	if not game_aktif: return
 	game_aktif = false
 	timer_global.hentikan_timer()
-	if tween_jarum: tween_jarum.kill() 
-	
-	# [BARU] Mainkan animasi shock saat gagal
+	AudioManager.stop_sfx_loop("jahit")
+	AudioManager.play_sfx("salah")
 	animasi_patch.play("shock")
 	
+	Juice.shake(jalur_biru, 16.0, 0.3)
+	Juice.flash(jalur_biru, Color(1.8, 0.4, 0.4, 1.0), 0.25)
 	minigame_selesai.emit(false)
-	print("Kalah! Progres habis atau waktu habis.")
 
-func _waktu_habis():
-	if game_aktif:
-		timer_global.hentikan_timer()
-		_kalah()
+func _exit_tree():
+	AudioManager.stop_sfx_loop("jahit")

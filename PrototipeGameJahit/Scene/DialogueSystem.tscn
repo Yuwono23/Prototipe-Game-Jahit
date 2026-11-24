@@ -17,7 +17,6 @@ grow_vertical = 2
 color = Color(0, 0, 0, 0.47058824)
 
 [node name="BackgroundGambar" type="TextureRect" parent="EfekBlur" unique_id=252331743]
-visible = false
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -25,10 +24,19 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="Hint" type="CanvasLayer" parent="." unique_id=1411227759]
+[node name="Hint" type="Control" parent="." unique_id=2132311018]
+layout_mode = 3
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+grow_horizontal = 2
+grow_vertical = 2
 
 [node name="WadahKonten" type="Control" parent="Hint" unique_id=1099238138]
-layout_mode = 3
+z_index = 1
+layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -38,6 +46,7 @@ offset_right = -126.0
 offset_bottom = -349.0
 grow_horizontal = 2
 grow_vertical = 2
+mouse_filter = 2
 
 [node name="Background" type="ColorRect" parent="Hint/WadahKonten" unique_id=749487611]
 layout_mode = 1
@@ -84,6 +93,7 @@ expand_mode = 1
 stretch_mode = 5
 
 [node name="PortretKiri" type="TextureRect" parent="." unique_id=534863405]
+z_index = 2
 anchors_preset = 2
 anchor_top = 1.0
 anchor_bottom = 1.0
@@ -95,6 +105,7 @@ expand_mode = 1
 stretch_mode = 5
 
 [node name="PortretTengah" type="TextureRect" parent="." unique_id=839388083]
+z_index = 2
 anchors_preset = 7
 anchor_left = 0.5
 anchor_top = 1.0
@@ -109,6 +120,7 @@ expand_mode = 1
 stretch_mode = 5
 
 [node name="PortretKanan" type="TextureRect" parent="." unique_id=601769265]
+z_index = 2
 anchors_preset = 3
 anchor_left = 1.0
 anchor_top = 1.0

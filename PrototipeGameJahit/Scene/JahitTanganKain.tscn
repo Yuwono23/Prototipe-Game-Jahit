@@ -2,7 +2,10 @@
 
 [ext_resource type="Script" uid="uid://bf23y2366xjob" path="res://Script/jahit_tangan_kain.gd" id="1_mrxqj"]
 [ext_resource type="Texture2D" uid="uid://dfkl5j51xkaee" path="res://Asset/PilihKain_Minigame/Pattern/Tak berjudul525_20260918190026.png" id="2_2tnvu"]
+[ext_resource type="Texture2D" uid="uid://c01c74xpeiyfc" path="res://Asset/Level1/Lara/Menjahit/meja.png" id="2_gtkg8"]
 [ext_resource type="PackedScene" uid="uid://cv5n5e42vxxnw" path="res://Scene/TimerGlobal.tscn" id="3_gtkg8"]
+[ext_resource type="PackedScene" uid="uid://4yvyjymxqehv" path="res://Scene/Hint.tscn" id="4_2tnvu"]
+[ext_resource type="Texture2D" uid="uid://c414h4kq7e0nb" path="res://Asset/Level1/Lara/Menjahit/Tak berjudul572_20261108225012.png" id="6_uceed"]
 
 [node name="JahitTanganKain" type="Control" unique_id=963083148]
 layout_mode = 3
@@ -13,49 +16,58 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_mrxqj")
 
+[node name="Meja" type="TextureRect" parent="." unique_id=1720442440]
+layout_mode = 0
+offset_right = 1920.0
+offset_bottom = 1080.0
+texture = ExtResource("2_gtkg8")
+
 [node name="BackgroundKain1" type="TextureRect" parent="." unique_id=1215223245]
 layout_mode = 0
-offset_left = 229.0
-offset_top = 169.0
-offset_right = 937.0
-offset_bottom = 999.0
+offset_left = 194.0
+offset_top = 2.0
+offset_right = 902.0
+offset_bottom = 1074.0
 texture = ExtResource("2_2tnvu")
+
+[node name="WadahTitikKiri" type="Node2D" parent="BackgroundKain1" unique_id=787096612]
+
+[node name="Titik1" type="Marker2D" parent="BackgroundKain1/WadahTitikKiri" unique_id=450043857]
+position = Vector2(609, 832)
+
+[node name="Titik3" type="Marker2D" parent="BackgroundKain1/WadahTitikKiri" unique_id=1057462558]
+position = Vector2(599, 533)
+
+[node name="Titik5" type="Marker2D" parent="BackgroundKain1/WadahTitikKiri" unique_id=900664853]
+position = Vector2(607, 195)
 
 [node name="BackgroundKain2" type="TextureRect" parent="." unique_id=95688576]
 layout_mode = 0
-offset_left = 998.0
-offset_top = 170.0
-offset_right = 1706.0
-offset_bottom = 1000.0
+offset_left = 1031.0
+offset_top = 17.0
+offset_right = 1739.0
+offset_bottom = 1075.0
 texture = ExtResource("2_2tnvu")
 
-[node name="WadahTitik" type="Node2D" parent="." unique_id=1487025023]
+[node name="WadahTitikKanan" type="Node2D" parent="BackgroundKain2" unique_id=204842288]
+position = Vector2(-769, -15)
 
-[node name="Titik0" type="Marker2D" parent="WadahTitik" unique_id=1722733346]
-position = Vector2(1067, 856)
+[node name="Titik0" type="Marker2D" parent="BackgroundKain2/WadahTitikKanan" unique_id=1722733346]
+position = Vector2(869, 979)
 
-[node name="Titik1" type="Marker2D" parent="WadahTitik" unique_id=450043857]
-position = Vector2(880, 730)
+[node name="Titik2" type="Marker2D" parent="BackgroundKain2/WadahTitikKanan" unique_id=2026284172]
+position = Vector2(861, 639)
 
-[node name="Titik2" type="Marker2D" parent="WadahTitik" unique_id=2026284172]
-position = Vector2(1064, 584)
+[node name="Titik4" type="Marker2D" parent="BackgroundKain2/WadahTitikKanan" unique_id=1498489268]
+position = Vector2(855, 368)
 
-[node name="Titik3" type="Marker2D" parent="WadahTitik" unique_id=1057462558]
-position = Vector2(884, 485)
-
-[node name="Titik4" type="Marker2D" parent="WadahTitik" unique_id=1498489268]
-position = Vector2(1049, 346)
-
-[node name="Titik5" type="Marker2D" parent="WadahTitik" unique_id=900664853]
-position = Vector2(897, 228)
-
-[node name="GarisPetunjuk" type="Line2D" parent="." unique_id=982938645]
+[node name="GarisPetunjukAktif" type="Line2D" parent="." unique_id=982938645]
 width = 30.0
 joint_mode = 2
 begin_cap_mode = 2
 end_cap_mode = 2
 
-[node name="GarisPemain" type="Line2D" parent="." unique_id=896706369]
+[node name="GarisTarikAktif" type="Line2D" parent="." unique_id=896706369]
 width = 30.0
 joint_mode = 2
 begin_cap_mode = 2
@@ -64,3 +76,19 @@ end_cap_mode = 2
 [node name="TimerGlobal" parent="." unique_id=1847264071 instance=ExtResource("3_gtkg8")]
 layout_mode = 0
 anchors_preset = 0
+anchor_left = 0.0
+anchor_right = 0.0
+offset_left = 0.0
+offset_right = 1851.0
+grow_horizontal = 1
+
+[node name="HintOverlay" parent="." unique_id=103747666 instance=ExtResource("4_2tnvu")]
+visible = false
+
+[node name="JarumJahit" type="Sprite2D" parent="." unique_id=1086524234]
+position = Vector2(1789, 719)
+scale = Vector2(0.2, 0.2)
+texture = ExtResource("6_uceed")
+
+[node name="WadahJahitanSelesai" type="Node2D" parent="." unique_id=907198950]
+position = Vector2(262, 2)

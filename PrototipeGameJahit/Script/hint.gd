@@ -1,4 +1,4 @@
-extends CanvasLayer # Atau Control, sesuaikan dengan tipe root node HintOverlay
+extends CanvasLayer
 
 signal hint_selesai
 
@@ -7,13 +7,13 @@ signal hint_selesai
 # ==========================================
 @export_category("Pengaturan Mode")
 @export var is_tutorial: bool = false
-@export var judul_dialog_tutorial: String = "" # Judul naskah di .dialogue (misal: "hint_potong")
+@export var judul_dialog_tutorial: String = ""
 
 @export_category("Data Hint")
 @export_multiline var teks_petunjuk: String = "INI PERINTAH"
 @export var tekstur_gambar1: Texture2D
 @export var tekstur_gambar2: Texture2D
-@export var durasi_hint: float = 3.0 # Durasi hint untuk level biasa
+@export var durasi_hint: float = 3.0
 
 # ==========================================
 # REFERENSI NODE
@@ -24,15 +24,12 @@ signal hint_selesai
 @onready var gambar1 = $WadahKonten/Background/WadahGambar/Gambar1
 @onready var gambar2 = $WadahKonten/Background/WadahGambar/Gambar2
 
-# Referensi ke file naskah dialog utama kita
 const FILE_CERITA = preload("res://Dialogue/cerita_tutorial.dialogue")
 
 func _ready():
-	# Sembunyikan UI bawaan saat scene dimuat
 	background_blur.hide()
 	wadah_konten.hide()
 
-# Fungsi utama yang dipanggil oleh minigame
 func mulai_tampilkan_hint():
 	if is_tutorial:
 		_tampilkan_hint_tutorial()
@@ -41,22 +38,26 @@ func mulai_tampilkan_hint():
 
 # --- MODE 1: HINT LEVEL BIASA ---
 func _tampilkan_hint_biasa():
-	# Set data ke UI
+	show() # Pastikan CanvasLayer aktif meski di-hide di Inspector
 	teks_instruksi.text = teks_petunjuk
 	
 	if tekstur_gambar1:
 		gambar1.texture = tekstur_gambar1
+		gambar1.show()
+	else:
+		gambar1.hide()
+		
 	if tekstur_gambar2:
 		gambar2.texture = tekstur_gambar2
+		gambar2.show()
+	else:
+		gambar2.hide()
 		
-	# Munculkan UI
 	background_blur.show()
 	wadah_konten.show()
 	
-	# Tunggu sesuai durasi
 	await get_tree().create_timer(durasi_hint).timeout
 	
-	# Sembunyikan UI dan kirim sinyal lanjut
 	background_blur.hide()
 	wadah_konten.hide()
 	hint_selesai.emit()
@@ -66,7 +67,6 @@ func _tampilkan_hint_tutorial():
 	GlobalData.hint_gambar_kiri = tekstur_gambar1
 	GlobalData.hint_gambar_kanan = tekstur_gambar2
 	
-	# Panggil Scene DialogueSystem milikmu secara spesifik
 	var ui_dialog = preload("res://Scene/DialogueSystem.tscn")
 	DialogueManager.show_dialogue_balloon_scene(ui_dialog, FILE_CERITA, judul_dialog_tutorial)
 	

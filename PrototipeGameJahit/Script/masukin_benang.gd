@@ -3,26 +3,26 @@ extends Control
 signal minigame_selesai(sukses: bool)
 
 @onready var bar_ketenangan = $BarKetenangan
-@onready var wadah_jarum = $WadahJarum # Wadah yang menampung gambar jarum & benang
+@onready var wadah_jarum = $WadahJarum
 @onready var timer_global = $TimerGlobal
+@onready var node_hint = $HintOverlay
 
 @export var durasi_waktu: float = 10.0
-@export var ketenangan_berkurang_per_detik: float = 25.0 # Kecepatan bar turun
-@export var tambah_ketenangan_per_tap: float = 10 # Jumlah bar naik tiap kali di-tap
+@export var ketenangan_berkurang_per_detik: float = 25.0
+@export var tambah_ketenangan_per_tap: float = 10
 
 var game_aktif: bool = false
 var posisi_awal_jarum: Vector2
 
+
 func _ready():
-	# Simpan posisi awal wadah agar getarannya tidak membuatnya bergeser jauh
 	posisi_awal_jarum = wadah_jarum.position
 	timer_global.waktu_habis.connect(_kalah)
 	bar_ketenangan.value = 0
 	bar_ketenangan.max_value = 150
 	
-	
-	# Sementara langsung dimulai. Nanti bisa dipanggil lewat sinyal HintOverlay
-	_mulai_minigame()
+	node_hint.hint_selesai.connect(_mulai_minigame)
+	node_hint.mulai_tampilkan_hint()
 
 func _mulai_minigame():
 	timer_global.mulai_timer(durasi_waktu)
@@ -31,19 +31,15 @@ func _mulai_minigame():
 func _process(delta):
 	if not game_aktif: return
 		
-	# Mekanik Bar Ketenangan (Selalu merosot turun seiring waktu)
 	if bar_ketenangan.value > 0:
 		bar_ketenangan.value -= ketenangan_berkurang_per_detik * delta
 		
-	# Mekanik Visual: Jarum bergetar sesuai tingkat stres
 	_aplikasikan_getaran()
 
 func _aplikasikan_getaran():
-	# Level stres: 1.0 (sangat gemetar saat bar kosong) sampai 0.0 (tenang saat bar penuh)
 	var level_stres = 1.0 - (bar_ketenangan.value / bar_ketenangan.max_value)
-	var intensitas_maksimal = 20.0 # Semakin besar, semakin liar getarannya
+	var intensitas_maksimal = 20.0
 	
-	# Jika stres masih ada, acak posisinya. Jika sudah 0 (tenang), kembalikan ke tengah.
 	if level_stres > 0.05:
 		var getaran_acak_x = randf_range(-1.0, 1.0) * intensitas_maksimal * level_stres
 		var getaran_acak_y = randf_range(-1.0, 1.0) * intensitas_maksimal * level_stres
@@ -51,11 +47,10 @@ func _aplikasikan_getaran():
 	else:
 		wadah_jarum.position = posisi_awal_jarum
 
-# Mendeteksi klik mouse, ketukan layar, atau tombol spasi
 func _input(event):
+	
 	if not game_aktif: return
 	
-	# Deteksi tombol spasi/enter ATAU klik kiri mouse ATAU tap layar HP
 	var ditekan = event.is_action_pressed("ui_accept") or \
 				  (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.is_pressed()) or \
 				  (event is InputEventScreenTouch and event.pressed)
@@ -64,28 +59,29 @@ func _input(event):
 		get_viewport().set_input_as_handled()
 		bar_ketenangan.value += tambah_ketenangan_per_tap
 		
-		# Cek Kondisi Menang
 		if bar_ketenangan.value >= bar_ketenangan.max_value:
 			_menang()
-
-func _menang():
-	game_aktif = false
-
-	wadah_jarum.position = posisi_awal_jarum # Kembalikan jarum ke posisi diam
-	timer_global.hentikan_timer()
-	print("Ketenangan penuh! Putar animasi benang masuk.")
-	# TODO: Panggil fungsi/Tween animasi sukses di sini nanti
+	var rasio_tenang = bar_ketenangan.value / max(1.0, bar_ketenangan.max_value)
+	AudioManager.play_sfx("klik", -2.0, 0.85 + (rasio_tenang * 0.4))
+	Juice.pop(bar_ketenangan, 1.08, 0.16)
+	Juice.flash(bar_ketenangan, Color(1.3, 1.6, 1.4, 1.0), 0.14)
 	
-	# Beri sedikit jeda sebelum melapor ke Manager agar pemain bisa melihat animasinya
-	await get_tree().create_timer(1.0).timeout 
+func _menang():
+	if not game_aktif: return
+	game_aktif = false
+	timer_global.hentikan_timer()
+	AudioManager.play_sfx("benar")
+
+	var pusat_layar = get_viewport_rect().size * 0.5
+	Juice.pop(bar_ketenangan, 1.2, 0.3)
+	Juice.sparkle(self, pusat_layar, Color(1.0, 0.9, 0.3), 26)
+	Juice.teks_melayang(self, pusat_layar - Vector2(0, 60), "MASUK!", Color(0.35, 1.0, 0.45))
 	minigame_selesai.emit(true)
 
 func _kalah():
+	if not game_aktif: return
 	game_aktif = false
-	wadah_jarum.position = posisi_awal_jarum
-	
-	print("Waktu Habis! Putar animasi MC pusing.")
-	# TODO: Panggil fungsi/Tween animasi gagal di sini nanti
-	
-	await get_tree().create_timer(1.0).timeout
+	AudioManager.play_sfx("salah")
+	Juice.shake(self, 16.0, 0.3)
+	Juice.flash(bar_ketenangan, Color(1.8, 0.4, 0.4, 1.0), 0.25)
 	minigame_selesai.emit(false)

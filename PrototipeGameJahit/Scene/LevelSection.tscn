@@ -97,21 +97,23 @@ expand_mode = 1
 [node name="SectionName" type="Label" parent="Section1" unique_id=1343089743]
 custom_minimum_size = Vector2(350, 350)
 layout_mode = 1
-anchors_preset = -1
-anchor_left = -1.2750001
-anchor_top = -0.83500004
-anchor_right = -1.2750001
-anchor_bottom = -0.83500004
-offset_left = 524.0751
-offset_top = 399.15503
-offset_right = 874.0751
-offset_bottom = 749.155
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -244.0
+offset_top = -91.5
+offset_right = 244.0
+offset_bottom = 258.5
+grow_horizontal = 2
+grow_vertical = 2
 theme_override_colors/font_color = Color(1, 1, 1, 1)
 theme_override_colors/font_outline_color = Color(0.15406251, 0.25375006, 0.54375, 1)
 theme_override_constants/outline_size = 40
 theme_override_fonts/font = SubResource("FontVariation_fhka1")
 theme_override_font_sizes/font_size = 70
-text = "LARA"
+text = "0"
 horizontal_alignment = 1
 vertical_alignment = 1
 
@@ -154,6 +156,7 @@ offset_left = 524.0751
 offset_top = 360.15503
 offset_right = 874.0751
 offset_bottom = 710.155
+text = "1"
 
 [node name="Section3" type="TextureButton" parent="." unique_id=1945668933]
 custom_minimum_size = Vector2(0, 2.615)

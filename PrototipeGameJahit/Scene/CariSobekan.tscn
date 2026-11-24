@@ -3,7 +3,23 @@
 [ext_resource type="Script" uid="uid://brdw0edxhgj4d" path="res://Script/CariSobekan.gd" id="1_85lq4"]
 [ext_resource type="Texture2D" uid="uid://dynq2syxqmqfx" path="res://Asset/Placeholder/DESAIN ANEH WPPG (9).png" id="2_2irjw"]
 [ext_resource type="PackedScene" uid="uid://sh8o1y4eomgo" path="res://Scene/Sobekan.tscn" id="2_xo0ba"]
+[ext_resource type="Texture2D" uid="uid://ddmuvvnp26esp" path="res://Asset/Level1/Lara/PenandaSobek/meja (1).png" id="3_ju4d1"]
+[ext_resource type="Texture2D" uid="uid://3gho0pdd5kib" path="res://Asset/Level1/Lara/PenandaSobek/Sobekan/Tak berjudul571_20261108225216.png" id="3_ppitd"]
+[ext_resource type="Texture2D" uid="uid://dyg2x6am8688a" path="res://Asset/Level1/Lara/PenandaSobek/Tak berjudul573_20261109004814.png" id="4_1a8e5"]
 [ext_resource type="PackedScene" uid="uid://cv5n5e42vxxnw" path="res://Scene/TimerGlobal.tscn" id="4_pbk4l"]
+[ext_resource type="Texture2D" uid="uid://bu056slbcthtu" path="res://Asset/Level1/Lara/PenandaSobek/Sobekan/Tak berjudul571_20261108225342.png" id="4_x0ql5"]
+[ext_resource type="Texture2D" uid="uid://guiksm0da641" path="res://Asset/Level1/Lara/PenandaSobek/Sobekan/Tak berjudul571_20261108225349.png" id="5_4tv4j"]
+[ext_resource type="PackedScene" uid="uid://4yvyjymxqehv" path="res://Scene/Hint.tscn" id="5_pbk4l"]
+[ext_resource type="Texture2D" uid="uid://cxokj38ogiift" path="res://Asset/Level1/Lara/PenandaSobek/Tak berjudul574_20261109004702.png" id="5_twgr2"]
+[ext_resource type="Texture2D" uid="uid://u0p5sdar1m71" path="res://Asset/Level1/Lara/PenandaSobek/Sobekan/Tak berjudul571_20261108225353.png" id="6_ypqen"]
+[ext_resource type="Texture2D" uid="uid://b0tahp5o3g3es" path="res://Asset/Level1/Lara/PenandaSobek/Sobekan/Tak berjudul571_20261108225357.png" id="7_gdho2"]
+[ext_resource type="Texture2D" uid="uid://d3nog011lp3lw" path="res://Asset/Level1/Lara/PenandaSobek/Sobekan/Tak berjudul571_20261108225402.png" id="8_w2mj6"]
+[ext_resource type="Texture2D" uid="uid://fp6w8ewcsraq" path="res://Asset/Level1/Lara/PenandaSobek/Penanda/NandainDoang/Tak berjudul571_20261108231822.png" id="9_xb2ih"]
+[ext_resource type="Texture2D" uid="uid://lq87ebwes0by" path="res://Asset/Level1/Lara/PenandaSobek/Penanda/NandainDoang/Tak berjudul571_20261108231819.png" id="10_5vhck"]
+[ext_resource type="Texture2D" uid="uid://cxlkpq60bm0fu" path="res://Asset/Level1/Lara/PenandaSobek/Penanda/NandainDoang/Tak berjudul571_20261108231825.png" id="11_1bqj7"]
+[ext_resource type="Texture2D" uid="uid://da1d6e1xt1y0x" path="res://Asset/Level1/Lara/PenandaSobek/Penanda/NandainDoang/Tak berjudul571_20261108231828.png" id="12_oku0l"]
+[ext_resource type="Texture2D" uid="uid://0dc2g2xrw0vi" path="res://Asset/Level1/Lara/PenandaSobek/Penanda/NandainDoang/Tak berjudul571_20261108231832.png" id="13_pcb4i"]
+[ext_resource type="Texture2D" uid="uid://dhk5cdhbb7ohn" path="res://Asset/Level1/Lara/PenandaSobek/Penanda/NandainDoang/Tak berjudul571_20261108231836.png" id="14_n7t7u"]
 
 [node name="CariSobekan" type="Control" unique_id=756259119]
 layout_mode = 3
@@ -14,6 +30,37 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_85lq4")
 scene_sobekan = ExtResource("2_xo0ba")
+daftar_tekstur_sobekan = Array[Texture2D]([ExtResource("3_ppitd"), ExtResource("4_x0ql5"), ExtResource("5_4tv4j"), ExtResource("6_ypqen"), ExtResource("7_gdho2"), ExtResource("8_w2mj6")])
+daftar_tekstur_penanda = Array[Texture2D]([ExtResource("9_xb2ih"), ExtResource("10_5vhck"), ExtResource("11_1bqj7"), ExtResource("12_oku0l"), ExtResource("13_pcb4i"), ExtResource("14_n7t7u")])
+
+[node name="Meja" type="TextureRect" parent="." unique_id=1780311892]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = ExtResource("3_ju4d1")
+
+[node name="Tempat Jarum Pentul" type="TextureRect" parent="Meja" unique_id=376657578]
+layout_mode = 0
+offset_left = 37.0
+offset_top = 525.0
+offset_right = 402.0
+offset_bottom = 890.0
+texture = ExtResource("4_1a8e5")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Tempat Kancing" type="TextureRect" parent="Meja" unique_id=1276197902]
+layout_mode = 0
+offset_left = 1406.0
+offset_top = 704.0
+offset_right = 1871.0
+offset_bottom = 1021.0
+texture = ExtResource("5_twgr2")
+expand_mode = 1
+stretch_mode = 5
 
 [node name="Baju" type="TextureRect" parent="." unique_id=546980208]
 layout_mode = 1
@@ -22,10 +69,10 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -548.5
-offset_top = -545.5
-offset_right = 548.5
-offset_bottom = 545.5
+offset_left = -617.0
+offset_top = -545.0
+offset_right = 480.0
+offset_bottom = 546.0
 grow_horizontal = 2
 grow_vertical = 2
 texture = ExtResource("2_2irjw")
@@ -40,23 +87,31 @@ position = Vector2(602, 334)
 position = Vector2(1340, 349)
 
 [node name="Marker2D3" type="Marker2D" parent="Baju/WadahTitik" unique_id=1197325851]
-position = Vector2(791, 725)
+position = Vector2(805.5, 650.5)
 
 [node name="Marker2D4" type="Marker2D" parent="Baju/WadahTitik" unique_id=1420103543]
 position = Vector2(1014, 482)
 
 [node name="Marker2D5" type="Marker2D" parent="Baju/WadahTitik" unique_id=1430613079]
-position = Vector2(1175, 780)
+position = Vector2(1112.5, 780.5)
 
 [node name="Marker2D6" type="Marker2D" parent="Baju/WadahTitik" unique_id=1978157506]
-position = Vector2(758, 1008)
+position = Vector2(759.5, 974.5)
 
 [node name="Marker2D7" type="Marker2D" parent="Baju/WadahTitik" unique_id=1933042600]
 position = Vector2(1212, 979)
 
 [node name="Marker2D8" type="Marker2D" parent="Baju/WadahTitik" unique_id=1965950084]
-position = Vector2(1163, 166)
+position = Vector2(1157.5, 220.5)
 
 [node name="TimerGlobal" parent="." unique_id=1847264071 instance=ExtResource("4_pbk4l")]
 layout_mode = 0
 anchors_preset = 0
+anchor_left = 0.0
+anchor_right = 0.0
+offset_left = 0.0
+offset_right = 1851.0
+grow_horizontal = 1
+
+[node name="HintOverlay" parent="." unique_id=103747666 instance=ExtResource("5_pbk4l")]
+visible = false

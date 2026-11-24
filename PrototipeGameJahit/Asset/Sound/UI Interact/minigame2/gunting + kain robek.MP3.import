@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://ddf63mr32usp1"
+path="res://.godot/imported/gunting + kain robek.MP3-a97ad6f23452837d33e6f5f8829ec4be.mp3str"
+
+[deps]
+
+source_file="res://Asset/Sound/UI Interact/minigame2/gunting + kain robek.MP3"
+dest_files=["res://.godot/imported/gunting + kain robek.MP3-a97ad6f23452837d33e6f5f8829ec4be.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

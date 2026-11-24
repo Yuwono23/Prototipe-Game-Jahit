@@ -139,4 +139,5 @@ offset_right = 1851.0
 grow_horizontal = 1
 
 [node name="HintOverlay" parent="." unique_id=103747666 instance=ExtResource("15_7hslj")]
+visible = false
 judul_dialog_tutorial = "hint_pilih_kain"

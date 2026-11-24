@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://chxqcm62qc5he"
+path="res://.godot/imported/salah.mp3-28d6ab7b0b26b265d162c549e0874a67.mp3str"
+
+[deps]
+
+source_file="res://Asset/Sound/UI Interact/minigame1/salah.mp3"
+dest_files=["res://.godot/imported/salah.mp3-28d6ab7b0b26b265d162c549e0874a67.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

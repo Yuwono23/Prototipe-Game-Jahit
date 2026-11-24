@@ -142,10 +142,9 @@ script = ExtResource("1_wofhh")
 [node name="AnimasiPatch" type="AnimatedSprite2D" parent="." unique_id=1484484619]
 position = Vector2(967, 545)
 sprite_frames = SubResource("SpriteFrames_rjekw")
-animation = &"shock"
+animation = &"khawatir"
 autoplay = "normal"
-frame = 3
-frame_progress = 1.0
+frame_progress = 0.6923423
 
 [node name="JalurBiru" type="ColorRect" parent="." unique_id=454492486]
 layout_mode = 0
@@ -189,4 +188,5 @@ offset_bottom = 1068.0
 layout_mode = 1
 
 [node name="HintOverlay" parent="." unique_id=103747666 instance=ExtResource("3_htijc")]
+visible = false
 judul_dialog_tutorial = "hint_jahit_kain"

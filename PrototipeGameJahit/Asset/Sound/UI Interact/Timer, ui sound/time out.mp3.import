@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://chr0325n3ao31"
+path="res://.godot/imported/time out.mp3-b44f77b9cbcbac9c757eb613d7116d95.mp3str"
+
+[deps]
+
+source_file="res://Asset/Sound/UI Interact/Timer, ui sound/time out.mp3"
+dest_files=["res://.godot/imported/time out.mp3-b44f77b9cbcbac9c757eb613d7116d95.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

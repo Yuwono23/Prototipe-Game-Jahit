@@ -1,6 +1,6 @@
 extends Node
 
-const MAX_LEVEL := 4
+const MAX_LEVEL := 2
 const SAVE_PATH := "user://progress.cfg"
 
 var selected_level: int = 1
@@ -49,8 +49,8 @@ func load_progress() -> void:
 		unlocked_level = 1
 		return
 
-	unlocked_level = config.get_value(
-		"progress",
-		"unlocked_level",
-		1
+	unlocked_level = clamp(
+		config.get_value("progress", "unlocked_level", 1),
+		1,
+		MAX_LEVEL
 	)

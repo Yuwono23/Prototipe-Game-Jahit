@@ -5,9 +5,11 @@
 [ext_resource type="Texture2D" uid="uid://bj75ec5ofgvyx" path="res://icon.svg" id="3_ikqea"]
 
 [node name="Sobekan" type="TextureButton" unique_id=776449332]
-offset_right = 40.0
-offset_bottom = 40.0
+offset_right = 150.0
+offset_bottom = 150.0
 texture_normal = ExtResource("1_f5pt3")
+ignore_texture_size = true
+stretch_mode = 5
 script = ExtResource("2_h41hy")
 
 [node name="Penanda" type="Sprite2D" parent="." unique_id=1899095433]

@@ -1,0 +1,19 @@
+~ intro
+Patch: Selamat datang di toko jahit! Ada yang bisa kubantu? #layout=dua #kiri=patch #kanan=lara_neutral #fokus=kiri #bg=toko_baju
+Lara: Halo! Aku Lara. Tolong bantu perbaiki jaket kesayanganku ini, ya. #kanan=lara_neutral #fokus=kanan
+Lara: Bagian kainnya ada yang sobek, dan beberapa kancingnya juga copot karena tersangkut kemarin. #kanan=lara_think #fokus=kanan
+Patch: Siap, Kak Lara! Serahkan padaku, akan kubuat rapi seperti baru lagi! #fokus=kiri
+Lara: Terima kasih banyak! Aku tunggu hasilnya, ya. #kanan=lara_happy #fokus=kanan
+=> END
+
+~ evaluasi_lulus
+Lara: Wah... lihat jahitannya! Rapi banget dan kancingnya terpasang kuat! #layout=dua #kiri=patch #kanan=lara_happy #fokus=kanan #bg=toko_baju
+Patch: Hehe, senang dengarnya! Semoga jaketnya awet dipakai lagi, Kak Lara. #fokus=kiri
+Lara: Pasti! Ini bayarannya. Besok-besok kalau ada baju rusak, aku pasti ke sini lagi! #kanan=lara_happy #fokus=kanan
+=> END
+
+~ evaluasi_gagal
+Lara: Hmm... sepertinya masih ada bagian yang kurang rapi dan kancingnya agak longgar, ya... #layout=dua #kiri=patch #kanan=lara_think #fokus=kanan #bg=toko_baju
+Patch: Aduh, maaf banget Kak Lara! Tadi aku agak terburu-buru mengerjakannya... #fokus=kiri
+Lara: Tidak apa-apa, lain kali lebih teliti lagi ya. Aku bawa pulang dulu jaketnya. #kanan=lara_unamused #fokus=kanan
+=> END

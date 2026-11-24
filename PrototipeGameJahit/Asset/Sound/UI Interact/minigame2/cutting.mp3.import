@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://dwa8v0bep7uf3"
+path="res://.godot/imported/cutting.mp3-2e832b21cd66ae34e26bc9a43fbb0902.mp3str"
+
+[deps]
+
+source_file="res://Asset/Sound/UI Interact/minigame2/cutting.mp3"
+dest_files=["res://.godot/imported/cutting.mp3-2e832b21cd66ae34e26bc9a43fbb0902.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

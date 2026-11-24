@@ -3,11 +3,19 @@
 [ext_resource type="Script" uid="uid://bgd5ogrydoykw" path="res://Script/KumpulKancing.gd" id="1_mc46j"]
 [ext_resource type="PackedScene" uid="uid://ciaquxlo25piu" path="res://Scene/KancingJatuh.tscn" id="2_sdowg"]
 [ext_resource type="PackedScene" uid="uid://cv5n5e42vxxnw" path="res://Scene/TimerGlobal.tscn" id="2_wr115"]
-[ext_resource type="Texture2D" uid="uid://c6uk653emv085" path="res://Asset/Placeholder/Desain tanpa judul (10).png" id="3_sdowg"]
+[ext_resource type="Texture2D" uid="uid://k0s632apmmva" path="res://Asset/Level1/Lara/KumpulinKancing/Tak berjudul563_20261103121444.png" id="3_ofg70"]
+[ext_resource type="Texture2D" uid="uid://3el05pscjnb7" path="res://Asset/Level1/Lara/KumpulinKancing/Tak berjudul563_20261103121509.png" id="4_uy004"]
+[ext_resource type="Texture2D" uid="uid://dh28tlwgag3ws" path="res://Asset/Level1/Lara/KumpulinKancing/Tak berjudul563_20261103121529.png" id="5_nvg2t"]
 [ext_resource type="Texture2D" uid="uid://c14u3bja1jmem" path="res://Asset/Placeholder/Kancing.png" id="5_sdowg"]
+[ext_resource type="Texture2D" uid="uid://fsx411n3qa46" path="res://Asset/Level1/Lara/KumpulinKancing/Tak berjudul563_20261103121600.png" id="6_n7uip"]
+[ext_resource type="PackedScene" uid="uid://4yvyjymxqehv" path="res://Scene/Hint.tscn" id="6_sshc3"]
+[ext_resource type="Texture2D" uid="uid://c7polwyb63wdh" path="res://Asset/Level1/Lara/KumpulinKancing/Tak berjudul563_20261103121619.png" id="7_dd8sv"]
+[ext_resource type="Texture2D" uid="uid://bwdvyc52xtkr0" path="res://Asset/Level1/Lara/KumpulinKancing/Tak berjudul563_20261109001619.png" id="8_tt6xc"]
+[ext_resource type="Texture2D" uid="uid://duahjiqmqj625" path="res://Asset/Level1/Lara/KumpulinKancing/Tak berjudul565_20261103123451.png" id="9_uy004"]
+[ext_resource type="Texture2D" uid="uid://c4hetgypjloog" path="res://Asset/Level1/Lara/KumpulinKancing/patch_hands.png" id="11_nvg2t"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_sshc3"]
-size = Vector2(115, 122)
+size = Vector2(268.5, 212)
 
 [node name="KumpulKancing" type="Control" unique_id=896450433]
 layout_mode = 3
@@ -18,6 +26,16 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_mc46j")
 scene_kancing = ExtResource("2_sdowg")
+daftar_tekstur_kancing = Array[Texture2D]([ExtResource("3_ofg70"), ExtResource("4_uy004"), ExtResource("5_nvg2t"), ExtResource("6_n7uip"), ExtResource("7_dd8sv"), ExtResource("8_tt6xc")])
+
+[node name="TextureRect" type="TextureRect" parent="." unique_id=872061202]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = ExtResource("9_uy004")
 
 [node name="TimerGlobal" parent="." unique_id=1847264071 instance=ExtResource("2_wr115")]
 layout_mode = 1
@@ -28,10 +46,12 @@ layout_mode = 1
 position = Vector2(847, 923)
 
 [node name="Gambar keranjang" type="Sprite2D" parent="KeranjangPemain" unique_id=1715081705]
-texture = ExtResource("3_sdowg")
+position = Vector2(109, -15)
+scale = Vector2(0.52156866, 0.52156866)
+texture = ExtResource("11_nvg2t")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="KeranjangPemain" unique_id=94354281]
-position = Vector2(-0.5, 0)
+position = Vector2(112.75, -26)
 shape = SubResource("RectangleShape2D_sshc3")
 
 [node name="UI_Hint" type="Control" parent="." unique_id=1718259567]
@@ -67,3 +87,6 @@ grow_horizontal = 2
 grow_vertical = 0
 theme_override_font_sizes/font_size = 35
 horizontal_alignment = 1
+
+[node name="HintOverlay" parent="." unique_id=103747666 instance=ExtResource("6_sshc3")]
+visible = false

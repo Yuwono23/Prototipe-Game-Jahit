@@ -3,8 +3,15 @@
 [ext_resource type="Script" uid="uid://ros4c5ywpw1i" path="res://Script/pasang_kancing.gd" id="1_l81hr"]
 [ext_resource type="Texture2D" uid="uid://cumtvhep0a4k2" path="res://Asset/Placeholder/DESAIN ANEH WPPG (4).png" id="2_q4hy0"]
 [ext_resource type="Texture2D" uid="uid://cbt0mljr4sbxs" path="res://Asset/Placeholder/DESAIN ANEH WPPG (5).png" id="3_1ela8"]
+[ext_resource type="Texture2D" uid="uid://dbom87s0305bf" path="res://Asset/Level1/Lara/Kancing/meja (1).png" id="4_1ela8"]
 [ext_resource type="Texture2D" uid="uid://bj75ec5ofgvyx" path="res://icon.svg" id="4_1f6yi"]
+[ext_resource type="Texture2D" uid="uid://81pejsyfg3r8" path="res://Asset/Level1/Lara/Kancing/Sprite kancing/Tak berjudul576_20261109002630.png" id="4_gigfj"]
 [ext_resource type="PackedScene" uid="uid://cv5n5e42vxxnw" path="res://Scene/TimerGlobal.tscn" id="5_svjgo"]
+[ext_resource type="Texture2D" uid="uid://2vjswa4tox3l" path="res://Asset/Level1/Lara/Kancing/Sprite kancing/Tak berjudul576_20261109002634.png" id="5_veemv"]
+[ext_resource type="Texture2D" uid="uid://cal4gnckmacgc" path="res://Asset/Level1/Lara/Kancing/Sprite kancing/Tak berjudul576_20261109002637.png" id="6_odbp3"]
+[ext_resource type="PackedScene" uid="uid://4yvyjymxqehv" path="res://Scene/Hint.tscn" id="6_q4hy0"]
+[ext_resource type="Texture2D" uid="uid://dynq2syxqmqfx" path="res://Asset/Placeholder/DESAIN ANEH WPPG (9).png" id="8_veemv"]
+[ext_resource type="Texture2D" uid="uid://cxokj38ogiift" path="res://Asset/Level1/Lara/PenandaSobek/Tak berjudul574_20261109004702.png" id="9_odbp3"]
 
 [node name="PasangKancing" type="Control" unique_id=1333725567]
 layout_mode = 3
@@ -16,6 +23,31 @@ grow_vertical = 2
 script = ExtResource("1_l81hr")
 tekstur_hitam_atas = ExtResource("2_q4hy0")
 tekstur_putih_atas = ExtResource("3_1ela8")
+tahapan_tekstur_kancing = Array[Texture2D]([ExtResource("4_gigfj"), ExtResource("5_veemv"), ExtResource("6_odbp3")])
+
+[node name="Meja" type="TextureRect" parent="." unique_id=1989325072]
+layout_mode = 0
+offset_right = 40.0
+offset_bottom = 40.0
+texture = ExtResource("4_1ela8")
+
+[node name="Baju" type="TextureRect" parent="Meja" unique_id=258297238]
+layout_mode = 0
+offset_left = -2531.0
+offset_top = -966.0
+offset_right = 3552.272
+offset_bottom = 5084.0
+texture = ExtResource("8_veemv")
+
+[node name="Kotak Kancing" type="TextureRect" parent="Meja" unique_id=2026237391]
+layout_mode = 0
+offset_left = 816.0
+offset_top = 396.0
+offset_right = 2193.0
+offset_bottom = 1773.0
+texture = ExtResource("9_odbp3")
+expand_mode = 1
+stretch_mode = 5
 
 [node name="WadahPanah" type="VBoxContainer" parent="." unique_id=216176609]
 layout_mode = 0
@@ -90,10 +122,13 @@ expand_mode = 1
 
 [node name="Kancing" type="TextureRect" parent="." unique_id=1947094749]
 layout_mode = 0
-offset_left = 112.0
-offset_top = 230.0
-offset_right = 762.0
-offset_bottom = 880.0
+offset_left = 288.0
+offset_top = 214.0
+offset_right = 678.0
+offset_bottom = 604.0
 
 [node name="TimerGlobal" parent="." unique_id=1847264071 instance=ExtResource("5_svjgo")]
 layout_mode = 1
+
+[node name="HintOverlay" parent="." unique_id=103747666 instance=ExtResource("6_q4hy0")]
+visible = false

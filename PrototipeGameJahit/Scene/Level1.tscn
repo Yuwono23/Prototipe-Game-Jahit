@@ -1,0 +1,33 @@
+[gd_scene format=3 uid="uid://vghxi20aiigv"]
+
+[ext_resource type="Script" uid="uid://ddbe6n6o6joqk" path="res://Script/LevelManager.gd" id="1_8bq5r"]
+[ext_resource type="Resource" uid="uid://pbow1wvcnd45" path="res://Dialogue/cerita_level1.dialogue" id="2_fpa3h"]
+[ext_resource type="PackedScene" uid="uid://bhr4ygmqt26rv" path="res://Scene/CariSobekan.tscn" id="3_ofx4i"]
+[ext_resource type="PackedScene" uid="uid://2sg6rjo75wop" path="res://Scene/MasukinBenang.tscn" id="4_lfbnc"]
+[ext_resource type="PackedScene" uid="uid://m4ix8nwowhxp" path="res://Scene/JahitTanganKain.tscn" id="5_d8c13"]
+[ext_resource type="PackedScene" uid="uid://cy5grvrhncmbc" path="res://Scene/KumpulKancing.tscn" id="6_8m71o"]
+[ext_resource type="PackedScene" uid="uid://c3vbk5xuu6nu3" path="res://Scene/PasangKancing.tscn" id="7_cu1y2"]
+
+[node name="Level1" type="Node" unique_id=656789718]
+script = ExtResource("1_8bq5r")
+file_dialog = ExtResource("2_fpa3h")
+urutan_minigame = Array[PackedScene]([ExtResource("3_ofx4i"), ExtResource("4_lfbnc"), ExtResource("5_d8c13"), ExtResource("6_8m71o"), ExtResource("7_cu1y2")])
+
+[node name="WadahMinigame" type="Control" parent="." unique_id=572774219]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="CanvasLayerTransisi" type="CanvasLayer" parent="." unique_id=244336462]
+layer = 10
+
+[node name="LayarHitam" type="ColorRect" parent="CanvasLayerTransisi" unique_id=1225924462]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 1)

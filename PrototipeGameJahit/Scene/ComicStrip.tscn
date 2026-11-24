@@ -1,0 +1,55 @@
+[gd_scene format=3 uid="uid://clc8imvsnimsp"]
+
+[ext_resource type="Script" uid="uid://ojqrvo02ionj" path="res://Script/ComicPlayer.gd" id="1_3cuvp"]
+[ext_resource type="Texture2D" uid="uid://dpisas04yugta" path="res://Asset/Comic Strip/2.jpeg" id="2_jcbeg"]
+[ext_resource type="Texture2D" uid="uid://4cg8hoii684c" path="res://Asset/Comic Strip/1.jpeg" id="3_2jr2m"]
+
+[node name="ComicStrip" type="Control" unique_id=1045633248]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_3cuvp")
+komik_1 = Array[Texture2D]([ExtResource("2_jcbeg")])
+komik_2 = Array[Texture2D]([ExtResource("3_2jr2m")])
+
+[node name="ColorRect" type="ColorRect" parent="." unique_id=1344027801]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 1)
+
+[node name="TampilanKomik" type="TextureRect" parent="." unique_id=662228202]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="TombolSkip" type="Button" parent="." unique_id=996635892]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+flat = true
+
+[node name="LabelPetunjuk" type="Label" parent="." unique_id=1844376539]
+layout_mode = 0
+offset_left = 1567.0
+offset_top = 947.0
+offset_right = 1813.0
+offset_bottom = 992.0
+theme_override_font_sizes/font_size = 20
+text = "Tap untuk lanjut..."
+horizontal_alignment = 1
+vertical_alignment = 1

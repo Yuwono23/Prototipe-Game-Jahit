@@ -1,0 +1,2585 @@
+﻿=== FILE: PrototipeGameJahit\Script\AudioManager.gd ===
+extends Node
+
+# ==========================================
+# PEMETAAN KE FOLDER res://Asset/Sound/
+# ==========================================
+const DAFTAR_BGM: Dictionary = {
+	"ingame": "res://Asset/Sound/BGM/ingame.mp3",
+	"minigame": "res://Asset/Sound/BGM/ingame.mp3",
+	"toko": "res://Asset/Sound/BGM/ingame.mp3"
+}
+
+const DAFTAR_SFX: Dictionary = {
+	# UI & Timer
+	"klik": "res://Asset/Sound/UI Interact/Timer, ui sound/klik.ogg",
+	"timer": "res://Asset/Sound/UI Interact/Timer, ui sound/timer.mp3",
+	"time_out": "res://Asset/Sound/UI Interact/Timer, ui sound/time out.mp3",
+	
+	# Minigame 1 (Pilih Kain) & Feedback Umum
+	"ngambil_kain": "res://Asset/Sound/UI Interact/minigame1/ngambil kain.MP3",
+	"benar": "res://Asset/Sound/UI Interact/minigame1/benar.mp3",
+	"salah": "res://Asset/Sound/UI Interact/minigame1/salah.mp3",
+	
+	# Minigame 2 (Potong Kain)
+	"cutting": "res://Asset/Sound/UI Interact/minigame2/cutting.mp3",
+	"gunting_robek": "res://Asset/Sound/UI Interact/minigame2/gunting + kain robek.MP3",
+	
+	# Minigame 3 (Jahit Mesin)
+	"jahit": "res://Asset/Sound/UI Interact/minigame3/jahit.mp3"
+}
+
+const JUMLAH_CHANNEL_SFX: int = 8
+
+var player_bgm: AudioStreamPlayer
+var pool_sfx: Array[AudioStreamPlayer] = []
+var loop_players: Dictionary = {} # Menyimpan SFX yang sedang di-loop (misal: timer, jahit)
+var indeks_sfx: int = 0
+var bgm_aktif: String = ""
+var tween_bgm: Tween
+
+func _ready():
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	
+	player_bgm = AudioStreamPlayer.new()
+	player_bgm.bus = _cek_nama_bus("Music")
+	add_child(player_bgm)
+	
+	var bus_sfx = _cek_nama_bus("SFX")
+	for i in range(JUMLAH_CHANNEL_SFX):
+		var p = AudioStreamPlayer.new()
+		p.bus = bus_sfx
+		add_child(p)
+		pool_sfx.append(p)
+
+func _cek_nama_bus(nama_bus: String) -> String:
+	return nama_bus if AudioServer.get_bus_index(nama_bus) != -1 else "Master"
+
+# ==========================================
+# BGM (MUSIK LATAR)
+# ==========================================
+func play_bgm(nama: String, durasi_fade: float = 0.5, volume_db: float = -4.0):
+	if bgm_aktif == nama and player_bgm.playing:
+		return
+		
+	var path: String = DAFTAR_BGM.get(nama, nama)
+	if not ResourceLoader.exists(path):
+		push_warning("AudioManager: File BGM tidak ditemukan -> " + path)
+		return
+		
+	var stream = load(path)
+	if stream == null:
+		return
+		
+	if stream is AudioStreamOggVorbis or stream is AudioStreamMP3:
+		stream.loop = true
+		
+	bgm_aktif = nama
+	if tween_bgm and tween_bgm.is_valid():
+		tween_bgm.kill()
+		
+	if player_bgm.playing and durasi_fade > 0.0:
+		tween_bgm = create_tween()
+		tween_bgm.tween_property(player_bgm, "volume_db", -40.0, durasi_fade * 0.5)
+		tween_bgm.tween_callback(func():
+			player_bgm.stream = stream
+			player_bgm.play()
+		)
+		tween_bgm.tween_property(player_bgm, "volume_db", volume_db, durasi_fade * 0.5)
+	else:
+		player_bgm.stream = stream
+		player_bgm.volume_db = volume_db
+		player_bgm.play()
+
+func stop_bgm(durasi_fade: float = 0.5):
+	bgm_aktif = ""
+	if not player_bgm.playing:
+		return
+	if tween_bgm and tween_bgm.is_valid():
+		tween_bgm.kill()
+	tween_bgm = create_tween()
+	tween_bgm.tween_property(player_bgm, "volume_db", -40.0, durasi_fade)
+	tween_bgm.tween_callback(player_bgm.stop)
+
+# ==========================================
+# SFX SEKALI PUTAR (ONE-SHOT)
+# ==========================================
+func play_sfx(nama: String, volume_db: float = 0.0, pitch: float = 1.0):
+	var path: String = DAFTAR_SFX.get(nama, nama)
+	if not ResourceLoader.exists(path):
+		return
+		
+	var stream = load(path)
+	if stream == null:
+		return
+		
+	# Pastikan file MP3/OGG tidak mengulang terus saat diputar sebagai SFX sekali jalan
+	if stream is AudioStreamOggVorbis or stream is AudioStreamMP3:
+		stream.loop = false
+		
+	var player = pool_sfx[indeks_sfx]
+	indeks_sfx = (indeks_sfx + 1) % JUMLAH_CHANNEL_SFX
+	
+	player.stream = stream
+	player.volume_db = volume_db
+	player.pitch_scale = pitch
+	player.play()
+
+func play_sfx_variasi(nama: String, rentang_pitch: float = 0.08, volume_db: float = 0.0):
+	var pitch_acak = randf_range(1.0 - rentang_pitch, 1.0 + rentang_pitch)
+	play_sfx(nama, volume_db, pitch_acak)
+
+# ==========================================
+# SFX BERULANG (LOOPING: TIMER & MESIN JAHIT)
+# ==========================================
+func play_sfx_loop(nama: String, volume_db: float = 0.0, pitch: float = 1.0):
+	if loop_players.has(nama):
+		var existing: AudioStreamPlayer = loop_players[nama]
+		if is_instance_valid(existing) and existing.playing:
+			existing.volume_db = volume_db
+			existing.pitch_scale = pitch
+			return
+			
+	var path: String = DAFTAR_SFX.get(nama, nama)
+	if not ResourceLoader.exists(path):
+		return
+		
+	var stream = load(path)
+	if stream == null:
+		return
+		
+	if stream is AudioStreamOggVorbis or stream is AudioStreamMP3:
+		stream.loop = true
+		
+	var p = AudioStreamPlayer.new()
+	p.bus = _cek_nama_bus("SFX")
+	p.stream = stream
+	p.volume_db = volume_db
+	p.pitch_scale = pitch
+	add_child(p)
+	p.play()
+	loop_players[nama] = p
+
+func stop_sfx_loop(nama: String):
+	if not loop_players.has(nama):
+		return
+	var p: AudioStreamPlayer = loop_players[nama]
+	loop_players.erase(nama)
+	if is_instance_valid(p):
+		p.stop()
+		p.queue_free()
+
+func stop_all_sfx_loops():
+	for nama in loop_players.keys():
+		stop_sfx_loop(nama)
+
+
+=== FILE: PrototipeGameJahit\Script\CariSobekan.gd ===
+extends Control
+
+signal minigame_selesai(sukses: bool)
+
+@export var scene_sobekan: PackedScene
+@export var daftar_tekstur_sobekan: Array[Texture2D] = []
+@export var daftar_tekstur_penanda: Array[Texture2D] = []
+@export var durasi_waktu: float = 15.0
+@export var target_sobekan: int = 4
+
+@onready var wadah_titik = $Baju/WadahTitik
+@onready var timer_global = $TimerGlobal
+@onready var node_hint = $HintOverlay
+
+var jumlah_ditemukan: int = 0
+var game_aktif: bool = false
+
+func _ready():
+	timer_global.waktu_habis.connect(_kalah)
+	_sebar_sobekan()
+	
+	node_hint.hint_selesai.connect(_mulai_minigame)
+	node_hint.mulai_tampilkan_hint()
+
+func _sebar_sobekan():
+	var semua_titik = wadah_titik.get_children()
+	semua_titik.shuffle() 
+	target_sobekan = min(target_sobekan, semua_titik.size())
+	
+	for i in range(target_sobekan):
+		var titik_lokasi = semua_titik[i]
+		var sobekan_baru = scene_sobekan.instantiate()
+		titik_lokasi.add_child(sobekan_baru)
+		
+		# Pilih bentuk sobekan & penanda yang berpasangan secara acak
+		if daftar_tekstur_sobekan.size() > 0:
+			var idx = randi() % daftar_tekstur_sobekan.size()
+			var tex_s = daftar_tekstur_sobekan[idx]
+			var tex_p = daftar_tekstur_penanda[idx] if idx < daftar_tekstur_penanda.size() else null
+			sobekan_baru.setup(tex_s, tex_p)
+			
+		sobekan_baru.position = -sobekan_baru.size / 2.0
+		sobekan_baru.sobekan_ditekan.connect(_cek_progres)
+
+func _mulai_minigame():
+	game_aktif = true
+	timer_global.mulai_timer(durasi_waktu)
+
+func _cek_progres():
+	if not game_aktif: return
+	jumlah_ditemukan += 1
+	if jumlah_ditemukan >= target_sobekan:
+		_menang()
+
+func _menang():
+	if not game_aktif: return
+	game_aktif = false
+	timer_global.hentikan_timer()
+	AudioManager.play_sfx("benar")
+	
+	var pusat_layar = get_viewport_rect().size * 0.5
+	Juice.sparkle(self, pusat_layar, Color(1.0, 0.9, 0.3), 28)
+	Juice.teks_melayang(self, pusat_layar, "SEMUA TERTANDAI!", Color(0.35, 1.0, 0.45))
+	minigame_selesai.emit(true)
+
+func _kalah():
+	if not game_aktif: return
+	game_aktif = false
+	AudioManager.play_sfx("salah")
+	Juice.shake(self, 16.0, 0.3)
+	Juice.teks_melayang(self, get_viewport_rect().size * 0.5, "WAKTU HABIS!", Color(1.0, 0.3, 0.3))
+	minigame_selesai.emit(false)
+
+
+=== FILE: PrototipeGameJahit\Script\DialogueSystem.gd ===
+extends CanvasLayer
+
+# --- REFERENSI NODE LAMA ---
+@onready var label_nama = $PanelDialog/NamaKarakter
+@onready var label_teks = $PanelDialog/TeksDialog 
+@onready var portret_kiri = $PortretKiri
+@onready var portret_kanan = $PortretKanan
+@onready var portret_tengah = $PortretTengah
+
+# --- REFERENSI NODE HINT ---
+@onready var node_hint = $Hint
+@onready var hint_gambar1 = $Hint/WadahKonten/Background/WadahGambar/Gambar1
+@onready var hint_gambar2 = $Hint/WadahKonten/Background/WadahGambar/Gambar2
+
+# --- REFERENSI BLUR & BACKGROUND ---
+@onready var efek_blur = $EfekBlur
+@onready var bg_gambar = $EfekBlur/BackgroundGambar
+
+const PATH_KARAKTER = "res://Asset/Placeholder/"
+const PATH_BG = "res://Asset/Background/" 
+
+var resource_dialog: DialogueResource
+var is_waiting_for_input: bool = false
+var bg_saat_ini: String = "" 
+
+# [BARU] Variabel untuk mengingat status visual dari baris sebelumnya
+var mode_layout_saat_ini: String = "satu"
+var fokus_saat_ini: String = "kiri"
+
+func _ready():
+	hide()
+	node_hint.hide()
+	bg_gambar.hide()
+
+func start(dialogue_resource: DialogueResource, title: String, extra_game_states: Array = []) -> void:
+	resource_dialog = dialogue_resource
+	show()
+	efek_blur.show() 
+	_lanjutkan_dialog(title)
+
+func _lanjutkan_dialog(next_id: String) -> void:
+	var baris_dialog = await resource_dialog.get_next_dialogue_line(next_id)
+	
+	if not baris_dialog:
+		queue_free()
+		return
+		
+	is_waiting_for_input = false
+	
+	label_nama.text = tr(baris_dialog.character, "dialogue")
+	label_nama.visible = not baris_dialog.character.is_empty()
+	
+	_atur_visual_karakter(baris_dialog)
+	
+	label_teks.dialogue_line = baris_dialog
+	label_teks.show()
+	label_teks.type_out()
+	await label_teks.finished_typing
+	
+	is_waiting_for_input = true
+
+func _atur_visual_karakter(baris_dialog: DialogueLine) -> void:
+	# [DIHAPUS] Kita tidak lagi menyembunyikan portret kiri, kanan, tengah di sini secara otomatis
+	
+	var tampilkan_hint = false # Hint tetap di-reset tiap baris (harus dipanggil eksplisit)
+	
+	var tags_to_process = baris_dialog.tags.duplicate()
+	
+	if "#" in baris_dialog.text:
+		var bagian = baris_dialog.text.split("#")
+		baris_dialog.text = bagian[0].strip_edges() 
+		
+		for i in range(1, bagian.size()):
+			tags_to_process.append(bagian[i].strip_edges())
+	
+	# Membaca tag 
+	for tag in tags_to_process:
+		if tag.begins_with("layout="):
+			mode_layout_saat_ini = tag.split("=")[1]
+		elif tag.begins_with("fokus="): 
+			fokus_saat_ini = tag.split("=")[1]
+		elif tag == "hint": 
+			tampilkan_hint = true
+		elif tag.begins_with("bg="): 
+			var nama_bg = tag.split("=")[1]
+			if nama_bg == "none" or nama_bg == "kosong":
+				bg_saat_ini = ""
+				bg_gambar.hide()
+			else:
+				bg_saat_ini = nama_bg
+				var tex_bg = load(PATH_BG + nama_bg + ".png")
+				if tex_bg: 
+					bg_gambar.texture = tex_bg
+					bg_gambar.show()
+		# [BARU] Menambahkan fitur menghapus karakter jika diberi tag "none"
+		elif tag.begins_with("kiri="):
+			var nama_file = tag.split("=")[1]
+			if nama_file == "none":
+				portret_kiri.texture = null
+			else:
+				var tex = load(PATH_KARAKTER + nama_file + ".png")
+				if tex: portret_kiri.texture = tex
+		elif tag.begins_with("kanan="):
+			var nama_file = tag.split("=")[1]
+			if nama_file == "none":
+				portret_kanan.texture = null
+			else:
+				var tex = load(PATH_KARAKTER + nama_file + ".png")
+				if tex: portret_kanan.texture = tex
+		elif tag.begins_with("tengah="):
+			var nama_file = tag.split("=")[1]
+			if nama_file == "none":
+				portret_tengah.texture = null
+			else:
+				var tex = load(PATH_KARAKTER + nama_file + ".png")
+				if tex: portret_tengah.texture = tex
+
+	# Menampilkan gambar karakter berdasarkan layout SAAT INI yang terekam
+	if mode_layout_saat_ini == "dua":
+		portret_tengah.hide() # Sembunyikan yang tengah
+		
+		if portret_kiri.texture != null: portret_kiri.show()
+		if portret_kanan.texture != null: portret_kanan.show()
+		
+		if fokus_saat_ini == "kanan":
+			portret_kiri.modulate = Color(0.5, 0.5, 0.5, 1) 
+			portret_kanan.modulate = Color(1, 1, 1, 1)      
+		elif fokus_saat_ini == "kiri":
+			portret_kiri.modulate = Color(1, 1, 1, 1)       
+			portret_kanan.modulate = Color(0.5, 0.5, 0.5, 1)  
+		else:
+			portret_kiri.modulate = Color(1, 1, 1, 1)
+			portret_kanan.modulate = Color(1, 1, 1, 1)
+			
+	elif mode_layout_saat_ini == "satu":
+		portret_kiri.hide()
+		portret_kanan.hide()
+		
+		if portret_tengah.texture != null: portret_tengah.show()
+		portret_tengah.modulate = Color(1, 1, 1, 1)
+		
+	# Memunculkan UI Hint
+	if tampilkan_hint:
+		if GlobalData.hint_gambar_kiri:
+			hint_gambar1.texture = GlobalData.hint_gambar_kiri
+		if GlobalData.hint_gambar_kanan:
+			hint_gambar2.texture = GlobalData.hint_gambar_kanan
+		node_hint.show()
+	else:
+		node_hint.hide()
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not visible:
+		return
+		
+	var ditekan = event.is_action_pressed("ui_accept") or (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.is_pressed())
+	
+	if ditekan:
+		AudioManager.play_sfx("klik")
+		get_viewport().set_input_as_handled()
+		if label_teks.is_typing:
+			label_teks.skip_typing()
+		elif is_waiting_for_input:
+			_lanjutkan_dialog(label_teks.dialogue_line.next_id)
+
+
+=== FILE: PrototipeGameJahit\Script\DialogueTesting.gd ===
+extends Node 
+
+const FILE_DIALOG = preload("res://Dialogue/cerita_tutorial.dialogue") 
+
+# Sesuaikan dengan nama scene barumu
+const BALLOON_SCENE = preload("res://Scene/DialogueSystem.tscn") 
+
+func _ready():
+	await get_tree().create_timer(0.5).timeout
+	_jalankan_tes_dialog()
+
+func _jalankan_tes_dialog():
+	var balloon = BALLOON_SCENE.instantiate()
+	add_child(balloon)
+	
+	# Memanggil fungsi start() yang ada di dialogue_system.gd
+	balloon.start(FILE_DIALOG, "sebelum_potong")
+	
+	# Mendeteksi kapan node balloon ini memanggil queue_free() dan terhapus
+	balloon.tree_exited.connect(_pada_dialog_selesai)
+
+func _pada_dialog_selesai():
+	print("Tes dialog berhasil diselesaikan! Modul siap digabung ke Scene Manager.")
+
+
+=== FILE: PrototipeGameJahit\Script\GameProgress.gd ===
+extends Node
+
+const MAX_LEVEL := 4
+const SAVE_PATH := "user://progress.cfg"
+
+var selected_level: int = 1
+var unlocked_level: int = 1
+
+
+func _ready() -> void:
+	load_progress()
+
+
+func is_level_unlocked(level_id: int) -> bool:
+	return level_id <= unlocked_level
+
+
+func complete_level(level_id: int) -> void:
+	if level_id < 1 or level_id > MAX_LEVEL:
+		return
+
+	if level_id == unlocked_level and unlocked_level < MAX_LEVEL:
+		unlocked_level += 1
+
+	save_progress()
+
+
+func save_progress() -> void:
+	var config = ConfigFile.new()
+
+	config.set_value(
+		"progress",
+		"unlocked_level",
+		unlocked_level
+	)
+
+	var error = config.save(SAVE_PATH)
+
+	if error != OK:
+		push_error("Gagal menyimpan progress!")
+
+
+func load_progress() -> void:
+	var config = ConfigFile.new()
+
+	var error = config.load(SAVE_PATH)
+
+	if error != OK:
+		unlocked_level = 1
+		return
+
+	unlocked_level = config.get_value(
+		"progress",
+		"unlocked_level",
+		1
+	)
+
+
+=== FILE: PrototipeGameJahit\Script\global_data.gd ===
+extends Node
+
+var total_poin: int = 0
+var tekstur_kain_terpilih: Texture2D #data dari kain yang terpilih
+var hint_gambar_kiri: Texture2D = null
+var hint_gambar_kanan: Texture2D = null
+
+# user:// adalah direktori khusus Godot yang aman untuk menyimpan data 
+# dan otomatis didukung di PC maupun Android.
+const PATH_SIMPAN = "user://data_pemain.cfg" 
+
+func _ready():
+	muat_data()
+
+func tambah_poin(jumlah: int = 1):
+	total_poin += jumlah
+	print("Menang! Poin bertambah. Total poin sekarang: ", total_poin)
+	simpan_data()
+
+func simpan_data():
+	var konfigurasi = ConfigFile.new()
+	# Menyimpan nilai total_poin ke dalam kategori "Progres"
+	konfigurasi.set_value("Progres", "total_poin", total_poin)
+	konfigurasi.save(PATH_SIMPAN)
+
+func muat_data():
+	var konfigurasi = ConfigFile.new()
+	# Cek apakah file save sudah ada sebelumnya
+	if konfigurasi.load(PATH_SIMPAN) == OK:
+		total_poin = konfigurasi.get_value("Progres", "total_poin", 0)
+	else:
+		total_poin = 0 # Mulai dari 0 jika ini pertama kali main
+
+
+=== FILE: PrototipeGameJahit\Script\hint.gd ===
+extends CanvasLayer
+
+signal hint_selesai
+
+# ==========================================
+# VARIABEL PENGATURAN (EDIT DI INSPECTOR)
+# ==========================================
+@export_category("Pengaturan Mode")
+@export var is_tutorial: bool = false
+@export var judul_dialog_tutorial: String = ""
+
+@export_category("Data Hint")
+@export_multiline var teks_petunjuk: String = "INI PERINTAH"
+@export var tekstur_gambar1: Texture2D
+@export var tekstur_gambar2: Texture2D
+@export var durasi_hint: float = 3.0
+
+# ==========================================
+# REFERENSI NODE
+# ==========================================
+@onready var background_blur = $BackgroundBlur
+@onready var wadah_konten = $WadahKonten
+@onready var teks_instruksi = $WadahKonten/TeksInstruksi
+@onready var gambar1 = $WadahKonten/Background/WadahGambar/Gambar1
+@onready var gambar2 = $WadahKonten/Background/WadahGambar/Gambar2
+
+const FILE_CERITA = preload("res://Dialogue/cerita_tutorial.dialogue")
+
+func _ready():
+	background_blur.hide()
+	wadah_konten.hide()
+
+func mulai_tampilkan_hint():
+	if is_tutorial:
+		_tampilkan_hint_tutorial()
+	else:
+		_tampilkan_hint_biasa()
+
+# --- MODE 1: HINT LEVEL BIASA ---
+func _tampilkan_hint_biasa():
+	show() # Pastikan CanvasLayer aktif meski di-hide di Inspector
+	teks_instruksi.text = teks_petunjuk
+	
+	if tekstur_gambar1:
+		gambar1.texture = tekstur_gambar1
+		gambar1.show()
+	else:
+		gambar1.hide()
+		
+	if tekstur_gambar2:
+		gambar2.texture = tekstur_gambar2
+		gambar2.show()
+	else:
+		gambar2.hide()
+		
+	background_blur.show()
+	wadah_konten.show()
+	
+	await get_tree().create_timer(durasi_hint).timeout
+	
+	background_blur.hide()
+	wadah_konten.hide()
+	hint_selesai.emit()
+
+# --- MODE 2: HINT LEVEL TUTORIAL ---
+func _tampilkan_hint_tutorial():
+	GlobalData.hint_gambar_kiri = tekstur_gambar1
+	GlobalData.hint_gambar_kanan = tekstur_gambar2
+	
+	var ui_dialog = preload("res://Scene/DialogueSystem.tscn")
+	DialogueManager.show_dialogue_balloon_scene(ui_dialog, FILE_CERITA, judul_dialog_tutorial)
+	
+	await DialogueManager.dialogue_ended 
+	hint_selesai.emit()
+
+
+=== FILE: PrototipeGameJahit\Script\JahitKain.gd ===
+extends Control
+
+@onready var jalur_biru = $JalurBiru
+@onready var bar_hijau = $JalurBiru/BarHijau
+@onready var jarum = $JalurBiru/Jarum
+@onready var bar_progres = $BarProgres
+@onready var timer_global = $TimerGlobal
+@onready var animasi_patch = $AnimasiPatch
+@onready var node_hint = $HintOverlay
+
+@export var gravitasi = 1200.0
+@export var daya_angkat = -2500.0
+@export var kecepatan_isi = 25.0
+@export var kecepatan_turun = 15.0
+@export var durasi_waktu: float = 10.0
+@export var kecepatan_jarum = 280.0
+
+signal minigame_selesai(sukses: bool)
+
+var kecepatan_bar = 0.0
+var progres_jahit = 30.0
+var target_y_jarum = 0.0
+var waktu_pindah_jarum = 0.0
+var game_aktif = false
+var layar_sedang_disentuh = false
+var timer_percikan = 0.0
+
+func _ready():
+	timer_global.waktu_habis.connect(_kalah)
+	bar_progres.value = progres_jahit
+	
+	node_hint.hint_selesai.connect(_mulai_minigame)
+	node_hint.mulai_tampilkan_hint()
+
+func _mulai_minigame():
+	game_aktif = true
+	layar_sedang_disentuh = false
+	_acak_posisi_jarum()
+	timer_global.mulai_timer(durasi_waktu)
+	AudioManager.play_sfx_loop("jahit", -2.0)
+
+func _input(event):
+	if not game_aktif: return
+	if event is InputEventScreenTouch:
+		layar_sedang_disentuh = event.pressed
+	
+func _process(delta):
+	if not game_aktif: return
+	
+	var menekan_input = Input.is_action_pressed("ui_accept") or \
+						Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or \
+						layar_sedang_disentuh
+						
+	if menekan_input:
+		kecepatan_bar += daya_angkat * delta
+	else:
+		kecepatan_bar += gravitasi * delta
+
+	bar_hijau.position.y += kecepatan_bar * delta
+
+	var batas_bawah_bar = jalur_biru.size.y - bar_hijau.size.y
+	if bar_hijau.position.y < 0:
+		bar_hijau.position.y = 0
+		kecepatan_bar = 0
+	elif bar_hijau.position.y > batas_bawah_bar:
+		bar_hijau.position.y = batas_bawah_bar
+		kecepatan_bar = 0
+		
+	waktu_pindah_jarum -= delta
+	if waktu_pindah_jarum <= 0:
+		_acak_posisi_jarum()
+
+	jarum.position.y = move_toward(jarum.position.y, target_y_jarum, kecepatan_jarum * delta)
+	_cek_progres(delta)
+
+func _cek_progres(delta):
+	var pusat_jarum = jarum.position.y + (jarum.size.y / 2.0)
+	var atas_bar = bar_hijau.position.y
+	var bawah_bar = bar_hijau.position.y + bar_hijau.size.y
+
+	if pusat_jarum >= atas_bar and pusat_jarum <= bawah_bar:
+		progres_jahit += kecepatan_isi * delta
+		bar_hijau.color = Color(0.1, 1.0, 0.2)
+		bar_progres.modulate = Color(0.5, 1.2, 0.5)
+		
+		# Percikan halus berkala saat jarum berada di dalam area aman
+		timer_percikan -= delta
+		if timer_percikan <= 0.0:
+			timer_percikan = 0.22
+			Juice.sparkle(self, jarum.global_position + jarum.size * 0.5, Color(0.4, 1.0, 0.5), 6)
+			
+		if animasi_patch.animation != "normal":
+			animasi_patch.play("normal")
+	else:
+		progres_jahit -= kecepatan_turun * delta
+		bar_hijau.color = Color(0.9, 0.45, 0.35)
+		bar_progres.modulate = Color(1.2, 0.6, 0.6)
+		if animasi_patch.animation != "khawatir":
+			animasi_patch.play("khawatir")
+
+	progres_jahit = clamp(progres_jahit, 0, 100)
+	bar_progres.value = progres_jahit
+
+	if progres_jahit >= 100:
+		_menang()
+	elif progres_jahit <= 0:
+		_kalah()
+
+func _acak_posisi_jarum():
+	var batas_bawah_jarum = jalur_biru.size.y - jarum.size.y
+	target_y_jarum = randf_range(0.0, batas_bawah_jarum)
+	waktu_pindah_jarum = randf_range(0.6, 1.5) 
+
+func _menang():
+	if not game_aktif: return
+	game_aktif = false
+	timer_global.hentikan_timer()
+	AudioManager.stop_sfx_loop("jahit")
+	AudioManager.play_sfx("benar")
+	
+	var pos_progres = bar_progres.global_position + bar_progres.size * 0.5
+	Juice.pop(bar_progres, 1.15, 0.3)
+	Juice.sparkle(self, pos_progres, Color(1.0, 0.9, 0.3), 26)
+	Juice.teks_melayang(self, pos_progres - Vector2(80, 0), "RAPI!", Color(0.35, 1.0, 0.45))
+	minigame_selesai.emit(true)
+
+func _kalah():
+	if not game_aktif: return
+	game_aktif = false
+	timer_global.hentikan_timer()
+	AudioManager.stop_sfx_loop("jahit")
+	AudioManager.play_sfx("salah")
+	animasi_patch.play("shock")
+	
+	Juice.shake(jalur_biru, 16.0, 0.3)
+	Juice.flash(jalur_biru, Color(1.8, 0.4, 0.4, 1.0), 0.25)
+	minigame_selesai.emit(false)
+
+func _exit_tree():
+	AudioManager.stop_sfx_loop("jahit")
+
+
+=== FILE: PrototipeGameJahit\Script\jahit_tangan_kain.gd ===
+extends Control
+
+signal minigame_selesai(sukses: bool)
+
+@export_category("Pengaturan Garis & Benang (Prosedural)")
+@export var warna_benang: Color = Color(0.92, 0.18, 0.18, 1.0)
+@export var warna_petunjuk: Color = Color(1.0, 1.0, 1.0, 0.85)
+@export var lebar_benang: float = 14.0
+@export var lebar_petunjuk: float = 12.0
+
+@export_category("Pengaturan Jarum")
+@export var offset_rotasi_jarum_derajat: float = -90.0
+@export var jarak_offset_jarum: float = 24.0
+
+@export_category("Pengaturan Gameplay")
+@export var durasi_waktu: float = 15.0
+@export var radius_toleransi: float = 65.0
+@export var overlap_jahitan: float = 4.0
+
+@onready var kain_kiri = $BackgroundKain1
+@onready var kain_kanan = $BackgroundKain2
+@onready var wadah_jahitan_selesai = $WadahJahitanSelesai
+@onready var garis_petunjuk = $GarisPetunjukAktif
+@onready var garis_tarik = $GarisTarikAktif
+@onready var jarum = $JarumJahit
+@onready var timer_global = $TimerGlobal
+@onready var node_hint = $HintOverlay
+
+var daftar_marker: Array[Marker2D] = []
+var segmen_selesai: Array[Dictionary] = []
+var indeks_target_sekarang: int = 0
+var sedang_dijahit: bool = false
+var game_aktif: bool = false
+var waktu_denyut: float = 0.0
+
+var posisi_awal_kain_kiri_x: float = 0.0
+var posisi_awal_kain_kanan_x: float = 0.0
+var total_jarak_rapat_otomatis: float = 64.0
+
+var tekstur_benang_prosedural: Texture2D
+var tekstur_putus_prosedural: Texture2D
+
+func _ready():
+	timer_global.waktu_habis.connect(_kalah)
+	
+	wadah_jahitan_selesai.global_position = Vector2.ZERO
+	wadah_jahitan_selesai.scale = Vector2.ONE
+	wadah_jahitan_selesai.rotation = 0.0
+	
+	garis_petunjuk.global_position = Vector2.ZERO
+	garis_petunjuk.scale = Vector2.ONE
+	garis_tarik.global_position = Vector2.ZERO
+	garis_tarik.scale = Vector2.ONE
+	
+	wadah_jahitan_selesai.z_index = 1
+	garis_petunjuk.z_index = 2
+	garis_tarik.z_index = 3
+	jarum.z_index = 4
+	
+	tekstur_benang_prosedural = _buat_tekstur_benang()
+	tekstur_putus_prosedural = _buat_tekstur_putus()
+	
+	_kumpulkan_dan_urutkan_titik()
+	_siapkan_tampilan_garis()
+	
+	jarum.hide()
+	
+	node_hint.hint_selesai.connect(_mulai_minigame)
+	node_hint.mulai_tampilkan_hint()
+
+func _kumpulkan_dan_urutkan_titik():
+	daftar_marker.clear()
+	for node_titik in kain_kiri.find_children("*", "Marker2D", true, false):
+		daftar_marker.append(node_titik as Marker2D)
+	for node_titik in kain_kanan.find_children("*", "Marker2D", true, false):
+		daftar_marker.append(node_titik as Marker2D)
+		
+	daftar_marker.sort_custom(func(a: Node, b: Node) -> bool:
+		return a.name.naturalnocasecmp_to(b.name) < 0
+	)
+
+func _siapkan_tampilan_garis():
+	garis_tarik.clear_points()
+	garis_petunjuk.clear_points()
+	
+	garis_petunjuk.width = lebar_petunjuk
+	garis_petunjuk.texture = tekstur_putus_prosedural
+	garis_petunjuk.texture_mode = Line2D.LINE_TEXTURE_TILE
+	garis_petunjuk.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+	garis_petunjuk.default_color = warna_petunjuk
+	garis_petunjuk.begin_cap_mode = Line2D.LINE_CAP_ROUND
+	garis_petunjuk.end_cap_mode = Line2D.LINE_CAP_ROUND
+	
+	_terapkan_gaya_benang(garis_tarik)
+
+func _terapkan_gaya_benang(garis: Line2D):
+	garis.width = lebar_benang
+	garis.texture = tekstur_benang_prosedural
+	garis.texture_mode = Line2D.LINE_TEXTURE_TILE
+	garis.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+	garis.default_color = warna_benang
+	garis.joint_mode = Line2D.LINE_JOINT_ROUND
+	garis.begin_cap_mode = Line2D.LINE_CAP_ROUND
+	garis.end_cap_mode = Line2D.LINE_CAP_ROUND
+
+func _mulai_minigame():
+	if daftar_marker.size() < 2:
+		push_error("JahitTanganKain butuh minimal 2 Marker2D!")
+		return
+		
+	posisi_awal_kain_kiri_x = kain_kiri.position.x
+	posisi_awal_kain_kanan_x = kain_kanan.position.x
+	
+	var tepi_kanan_kain1 = posisi_awal_kain_kiri_x + kain_kiri.size.x
+	var tepi_kiri_kain2 = posisi_awal_kain_kanan_x
+	var lebar_celah = max(0.0, tepi_kiri_kain2 - tepi_kanan_kain1)
+	total_jarak_rapat_otomatis = lebar_celah + overlap_jahitan
+	
+	timer_global.mulai_timer(durasi_waktu)
+	game_aktif = true
+	indeks_target_sekarang = 0
+	jarum.hide()
+	_perbarui_segmen_aktif()
+
+func _process(delta):
+	waktu_denyut += delta * 6.0
+	queue_redraw()
+	
+	for seg in segmen_selesai:
+		var line: Line2D = seg["line"]
+		var m_awal: Marker2D = daftar_marker[seg["idx_awal"]]
+		var m_tujuan: Marker2D = daftar_marker[seg["idx_tujuan"]]
+		line.set_point_position(0, line.to_local(m_awal.global_position))
+		line.set_point_position(1, line.to_local(m_tujuan.global_position))
+		
+	if game_aktif and indeks_target_sekarang < daftar_marker.size() - 1:
+		var pos_awal = daftar_marker[indeks_target_sekarang].global_position
+		var pos_tujuan = daftar_marker[indeks_target_sekarang + 1].global_position
+		
+		if garis_petunjuk.get_point_count() == 2:
+			garis_petunjuk.set_point_position(0, garis_petunjuk.to_local(pos_awal))
+			garis_petunjuk.set_point_position(1, garis_petunjuk.to_local(pos_tujuan))
+			
+		if sedang_dijahit and garis_tarik.get_point_count() >= 1:
+			garis_tarik.set_point_position(0, garis_tarik.to_local(pos_awal))
+
+func _draw():
+	if not game_aktif or indeks_target_sekarang >= daftar_marker.size() - 1:
+		return
+		
+	var marker_sorot = daftar_marker[indeks_target_sekarang + 1] if sedang_dijahit else daftar_marker[indeks_target_sekarang]
+	var pos_lokal = get_global_transform().affine_inverse() * marker_sorot.global_position
+	var radius_cincin = 22.0 + sin(waktu_denyut) * 5.0
+	var warna_cincin = Color(0.35, 1.0, 0.5, 0.85) if sedang_dijahit else Color(1.0, 0.9, 0.3, 0.85)
+	draw_arc(pos_lokal, radius_cincin, 0.0, TAU, 32, warna_cincin, 4.0, true)
+
+func _perbarui_segmen_aktif():
+	garis_tarik.clear_points()
+	garis_petunjuk.clear_points()
+	jarum.hide()
+	
+	if indeks_target_sekarang >= daftar_marker.size() - 1:
+		garis_petunjuk.hide()
+		return
+		
+	var pos_awal = daftar_marker[indeks_target_sekarang].global_position
+	var pos_tujuan = daftar_marker[indeks_target_sekarang + 1].global_position
+	
+	garis_petunjuk.show()
+	garis_petunjuk.add_point(garis_petunjuk.to_local(pos_awal))
+	garis_petunjuk.add_point(garis_petunjuk.to_local(pos_tujuan))
+
+func _posisikan_dan_arahkan_jarum(titik_pangkal: Vector2, titik_ujung: Vector2):
+	var vektor = titik_ujung - titik_pangkal
+	if vektor.length() > 1.0:
+		var arah_unit = vektor.normalized()
+		jarum.rotation = vektor.angle() + deg_to_rad(offset_rotasi_jarum_derajat)
+		jarum.global_position = titik_ujung + (arah_unit * jarak_offset_jarum)
+	else:
+		jarum.global_position = titik_ujung
+
+func _input(event):
+	if not game_aktif or indeks_target_sekarang >= daftar_marker.size() - 1:
+		return
+		
+	var sentuh_mulai = (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.is_pressed()) or (event is InputEventScreenTouch and event.pressed)
+	var sentuh_lepas = (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and not event.is_pressed()) or (event is InputEventScreenTouch and not event.pressed)
+	
+	var posisi_input = Vector2.ZERO
+	if event is InputEventMouse:
+		posisi_input = event.global_position
+	elif event is InputEventScreenTouch or event is InputEventScreenDrag:
+		posisi_input = event.position
+
+	var pos_awal_aktif = daftar_marker[indeks_target_sekarang].global_position
+	var pos_tujuan_aktif = daftar_marker[indeks_target_sekarang + 1].global_position
+
+	if sentuh_mulai:
+		if posisi_input.distance_to(pos_awal_aktif) <= radius_toleransi:
+			sedang_dijahit = true
+			garis_tarik.clear_points()
+			garis_tarik.add_point(garis_tarik.to_local(pos_awal_aktif))
+			garis_tarik.add_point(garis_tarik.to_local(posisi_input))
+			jarum.show()
+			_posisikan_dan_arahkan_jarum(pos_awal_aktif, posisi_input)
+			
+			AudioManager.play_sfx_variasi("ngambil_kain", 0.08, -3.0)
+			Juice.pop(jarum, 1.35, 0.2)
+			Juice.sparkle(self, pos_awal_aktif, Color(1.0, 0.9, 0.4), 8)
+			
+	elif (event is InputEventMouseMotion or event is InputEventScreenDrag) and sedang_dijahit:
+		garis_tarik.set_point_position(1, garis_tarik.to_local(posisi_input))
+		_posisikan_dan_arahkan_jarum(pos_awal_aktif, posisi_input)
+		
+		if posisi_input.distance_to(pos_tujuan_aktif) <= radius_toleransi:
+			_kunci_segmen_saat_ini()
+			
+	elif sentuh_lepas and sedang_dijahit:
+		sedang_dijahit = false
+		garis_tarik.clear_points()
+		jarum.hide()
+		Juice.shake(garis_petunjuk, 6.0, 0.15)
+
+func _kunci_segmen_saat_ini():
+	sedang_dijahit = false
+	garis_tarik.clear_points()
+	jarum.hide()
+	
+	var pos_tujuan_lama = daftar_marker[indeks_target_sekarang + 1].global_position
+	
+	var garis_baru = Line2D.new()
+	_terapkan_gaya_benang(garis_baru)
+	wadah_jahitan_selesai.add_child(garis_baru)
+	garis_baru.global_position = Vector2.ZERO
+	garis_baru.scale = Vector2.ONE
+	garis_baru.rotation = 0.0
+	
+	garis_baru.add_point(garis_baru.to_local(daftar_marker[indeks_target_sekarang].global_position))
+	garis_baru.add_point(garis_baru.to_local(pos_tujuan_lama))
+	
+	segmen_selesai.append({
+		"line": garis_baru,
+		"idx_awal": indeks_target_sekarang,
+		"idx_tujuan": indeks_target_sekarang + 1
+	})
+	
+	indeks_target_sekarang += 1
+	var total_segmen = daftar_marker.size() - 1
+	var selesai_semua = indeks_target_sekarang >= total_segmen
+	
+	# Game Juice tiap jahitan tersambung
+	AudioManager.play_sfx_variasi("cutting", 0.08)
+	Juice.flash(garis_baru, Color(1.8, 1.5, 1.5, 1.0), 0.22)
+	Juice.flash(kain_kiri, Color(1.15, 1.15, 1.2, 1.0), 0.18)
+	Juice.flash(kain_kanan, Color(1.15, 1.15, 1.2, 1.0), 0.18)
+	Juice.sparkle(self, pos_tujuan_lama, Color(1.0, 0.85, 0.3), 16 if selesai_semua else 10)
+	Juice.teks_melayang(self, pos_tujuan_lama - Vector2(0, 25), "MENYATU!" if selesai_semua else "JAHIT!", Color(0.35, 1.0, 0.45))
+	
+	var rasio_rapat = float(indeks_target_sekarang) / float(total_segmen)
+	var pergeseran_per_sisi = (total_jarak_rapat_otomatis / 2.0) * rasio_rapat
+	
+	var target_kiri_x = posisi_awal_kain_kiri_x + pergeseran_per_sisi
+	var target_kanan_x = posisi_awal_kain_kanan_x - pergeseran_per_sisi
+	
+	var tween_kain = create_tween().set_parallel(true).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween_kain.tween_property(kain_kiri, "position:x", target_kiri_x, 0.25)
+	tween_kain.tween_property(kain_kanan, "position:x", target_kanan_x, 0.25)
+	
+	if selesai_semua:
+		game_aktif = false
+		garis_petunjuk.hide()
+		timer_global.hentikan_timer()
+		await tween_kain.finished
+		_menang()
+	else:
+		_perbarui_segmen_aktif()
+
+func _menang():
+	jarum.hide()
+	AudioManager.play_sfx("benar")
+	var pusat_jahitan = (kain_kiri.global_position + kain_kanan.global_position) * 0.5 + Vector2(kain_kiri.size.x * 0.5, kain_kiri.size.y * 0.5)
+	Juice.sparkle(self, pusat_jahitan, Color(1.0, 0.9, 0.3), 28)
+	minigame_selesai.emit(true)
+
+func _kalah():
+	if not game_aktif: return
+	game_aktif = false
+	sedang_dijahit = false
+	jarum.hide()
+	AudioManager.play_sfx("salah")
+	Juice.shake(self, 16.0, 0.3)
+	minigame_selesai.emit(false)
+
+func _buat_tekstur_putus() -> Texture2D:
+	var gambar = Image.create(48, 16, false, Image.FORMAT_RGBA8)
+	for x in range(48):
+		for y in range(16):
+			if x < 26:
+				gambar.set_pixel(x, y, Color(1.0, 1.0, 1.0, 1.0))
+			else:
+				gambar.set_pixel(x, y, Color(0.0, 0.0, 0.0, 0.0))
+	return ImageTexture.create_from_image(gambar)
+
+func _buat_tekstur_benang() -> Texture2D:
+	var gambar = Image.create(32, 16, false, Image.FORMAT_RGBA8)
+	for x in range(32):
+		for y in range(16):
+			var jarak_tengah = abs(float(y) - 7.5) / 7.5
+			var bayangan = lerp(1.0, 0.65, jarak_tengah * jarak_tengah)
+			var pilin = 0.92 + 0.08 * sin((float(x) + float(y)) * 0.4)
+			var nilai = clamp(bayangan * pilin, 0.0, 1.0)
+			gambar.set_pixel(x, y, Color(nilai, nilai, nilai, 1.0))
+	return ImageTexture.create_from_image(gambar)
+
+
+=== FILE: PrototipeGameJahit\Script\juice.gd ===
+class_name Juice
+extends RefCounted
+
+static var _tekstur_partikel: Texture2D
+
+static func _dapatkan_tekstur_partikel() -> Texture2D:
+	if _tekstur_partikel != null:
+		return _tekstur_partikel
+		
+	var img = Image.create(24, 24, false, Image.FORMAT_RGBA8)
+	var pusat = Vector2(11.5, 11.5)
+	for x in range(24):
+		for y in range(24):
+			var d = Vector2(x, y).distance_to(pusat) / 11.5
+			var alpha = clamp(1.0 - (d * d), 0.0, 1.0)
+			img.set_pixel(x, y, Color(1.0, 1.0, 1.0, alpha))
+	_tekstur_partikel = ImageTexture.create_from_image(img)
+	return _tekstur_partikel
+
+# 1. Efek membal elastis (Scale Pop)
+static func pop(node: Node, skala_puncak: float = 1.22, durasi: float = 0.24) -> void:
+	if not is_instance_valid(node) or not ("scale" in node): return
+	if node is Control:
+		node.pivot_offset = node.size / 2.0
+		
+	var skala_asal: Vector2 = node.get_meta("juice_base_scale", node.scale)
+	if not node.has_meta("juice_base_scale"):
+		node.set_meta("juice_base_scale", node.scale)
+		skala_asal = node.scale
+		
+	var t = node.create_tween()
+	t.tween_property(node, "scale", skala_asal * skala_puncak, durasi * 0.4).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	t.tween_property(node, "scale", skala_asal, durasi * 0.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+# 2. Efek kilatan terang / warna (Flash)
+static func flash(node: Node, warna_kilau: Color = Color(1.7, 1.7, 1.7, 1.0), durasi: float = 0.2) -> void:
+	if not is_instance_valid(node) or not ("modulate" in node): return
+	var warna_asal: Color = node.get_meta("juice_base_modulate", Color.WHITE)
+	if not node.has_meta("juice_base_modulate"):
+		node.set_meta("juice_base_modulate", node.modulate)
+		warna_asal = node.modulate
+		
+	node.modulate = warna_kilau
+	var t = node.create_tween()
+	t.tween_property(node, "modulate", warna_asal, durasi).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+
+# 3. Efek getaran aman tanpa menggeser posisi asli node (Shake)
+static func shake(node: Node, intensitas: float = 12.0, durasi: float = 0.25) -> void:
+	if not is_instance_valid(node) or not ("position" in node): return
+	var pos_asal: Vector2 = node.get_meta("juice_base_pos", node.position)
+	if not node.has_meta("juice_base_pos"):
+		node.set_meta("juice_base_pos", node.position)
+		pos_asal = node.position
+		
+	var jumlah_langkah = 6
+	var waktu_per_langkah = durasi / float(jumlah_langkah)
+	var t = node.create_tween()
+	for i in range(jumlah_langkah - 1):
+		var faktor = 1.0 - (float(i) / float(jumlah_langkah))
+		var offset = Vector2(randf_range(-intensitas, intensitas), randf_range(-intensitas, intensitas)) * faktor
+		t.tween_property(node, "position", pos_asal + offset, waktu_per_langkah)
+	t.tween_property(node, "position", pos_asal, waktu_per_langkah)
+
+# 4. Percikan partikel instan (Sparkle / Confetti)
+static func sparkle(induk: Node, pos_global: Vector2, warna: Color = Color(1.0, 0.9, 0.3), jumlah: int = 16) -> void:
+	if not is_instance_valid(induk): return
+	var partikel = CPUParticles2D.new()
+	partikel.texture = _dapatkan_tekstur_partikel()
+	partikel.global_position = pos_global
+	partikel.z_index = 50
+	partikel.emitting = true
+	partikel.one_shot = true
+	partikel.explosiveness = 0.92
+	partikel.amount = jumlah
+	partikel.lifetime = 0.45
+	partikel.spread = 180.0
+	partikel.initial_velocity_min = 140.0
+	partikel.initial_velocity_max = 320.0
+	partikel.gravity = Vector2(0, 420.0)
+	partikel.scale_amount_min = 0.45
+	partikel.scale_amount_max = 0.95
+	partikel.color = warna
+	
+	induk.add_child(partikel)
+	induk.get_tree().create_timer(partikel.lifetime + 0.15).timeout.connect(func():
+		if is_instance_valid(partikel):
+			partikel.queue_free()
+	)
+
+# 5. Teks umpan balik melayang (Floating Text)
+static func teks_melayang(induk: Node, pos_global: Vector2, teks: String, warna: Color = Color.WHITE) -> void:
+	if not is_instance_valid(induk): return
+	var label = Label.new()
+	label.text = teks
+	label.z_index = 60
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.add_theme_font_size_override("font_size", 42)
+	label.add_theme_color_override("font_color", warna)
+	label.add_theme_color_override("font_outline_color", Color.BLACK)
+	label.add_theme_constant_override("outline_size", 8)
+	
+	induk.add_child(label)
+	label.global_position = pos_global - Vector2(120, 30)
+	label.custom_minimum_size = Vector2(240, 60)
+	label.pivot_offset = Vector2(120, 30)
+	label.scale = Vector2(0.5, 0.5)
+	
+	var t = label.create_tween().set_parallel(true)
+	t.tween_property(label, "scale", Vector2(1.1, 1.1), 0.15).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	t.tween_property(label, "global_position:y", label.global_position.y - 75.0, 0.65).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	t.tween_property(label, "modulate:a", 0.0, 0.35).set_delay(0.3)
+	t.chain().tween_callback(label.queue_free)
+
+
+=== FILE: PrototipeGameJahit\Script\KacingJatuh.gd ===
+extends Area2D
+
+@export var ukuran_target: float = 90.0
+
+var kecepatan_jatuh: float = 250.0
+var id_warna: int = 0 
+var waktu_ayun: float = 0.0
+
+@onready var sprite = $Sprite2D
+@onready var collision = $CollisionShape2D
+
+func _ready():
+	waktu_ayun = randf_range(0.0, TAU)
+
+func setup(warna: Color, id: int, kecepatan: float, tekstur_baru: Texture2D = null):
+	id_warna = id
+	kecepatan_jatuh = kecepatan
+	
+	if tekstur_baru != null:
+		sprite.texture = tekstur_baru
+		
+	sprite.modulate = warna
+	_sesuaikan_ukuran()
+
+func _sesuaikan_ukuran():
+	if sprite.texture != null:
+		var tex_size = sprite.texture.get_size()
+		if tex_size.x > 0 and tex_size.y > 0:
+			var skala = ukuran_target / max(tex_size.x, tex_size.y)
+			sprite.scale = Vector2(skala, skala)
+			
+	if collision and collision.shape is CircleShape2D:
+		collision.shape.radius = ukuran_target * 0.45
+
+func _process(delta):
+	position.y += kecepatan_jatuh * delta
+	waktu_ayun += delta * 4.5
+	sprite.rotation = sin(waktu_ayun) * 0.16
+
+func _on_visible_on_screen_notifier_2d_screen_exited():
+	queue_free()
+
+
+=== FILE: PrototipeGameJahit\Script\KumpulKancing.gd ===
+extends Control
+
+signal minigame_selesai(sukses: bool)
+
+@export var scene_kancing: PackedScene
+@export var daftar_tekstur_kancing: Array[Texture2D] = []
+@export var gunakan_warna_asli_tekstur: bool = true
+@export var durasi_waktu: float = 20.0
+@export var target_jumlah: int = 10
+@export var penalti_salah: float = 3.0
+
+@onready var timer_global = $TimerGlobal
+@onready var timer_spawn = $TimerSpawn
+@onready var keranjang = $KeranjangPemain
+@onready var ikon_target = $UI_Hint/TextureRect
+@onready var label_target = $UI_Hint/Label
+@onready var node_hint = $HintOverlay
+
+var daftar_warna_fallback: Array[Color] = [Color.RED, Color.PURPLE, Color.BLUE, Color.GREEN, Color.YELLOW]
+var id_target: int = 0
+var jumlah_terkumpul: int = 0
+var game_aktif: bool = false
+
+func _ready():
+	timer_global.waktu_habis.connect(_kalah)
+	timer_spawn.timeout.connect(_spawn_kancing)
+	keranjang.area_entered.connect(_pada_kancing_tertangkap)
+	
+	ikon_target.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	ikon_target.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	ikon_target.custom_minimum_size = Vector2(110, 110)
+	
+	_siapkan_target()
+	
+	node_hint.hint_selesai.connect(_mulai_minigame)
+	node_hint.mulai_tampilkan_hint()
+
+func _hitung_jumlah_variasi() -> int:
+	if gunakan_warna_asli_tekstur and daftar_tekstur_kancing.size() > 0:
+		return daftar_tekstur_kancing.size()
+	return daftar_warna_fallback.size()
+
+func _siapkan_target():
+	var jumlah_variasi = _hitung_jumlah_variasi()
+	id_target = randi() % jumlah_variasi
+	
+	if gunakan_warna_asli_tekstur and daftar_tekstur_kancing.size() > 0:
+		ikon_target.texture = daftar_tekstur_kancing[id_target]
+		ikon_target.modulate = Color.WHITE
+	else:
+		if daftar_tekstur_kancing.size() > 0:
+			ikon_target.texture = daftar_tekstur_kancing[0]
+		ikon_target.modulate = daftar_warna_fallback[id_target]
+		
+	_update_label_target()
+	Juice.pop($UI_Hint, 1.15, 0.3)
+
+func _mulai_minigame():
+	game_aktif = true
+	timer_global.mulai_timer(durasi_waktu)
+	timer_spawn.start(0.8)
+
+func _process(_delta):
+	if not game_aktif: return
+	
+	var batas_kiri = 50
+	var batas_kanan = get_viewport_rect().size.x - 50
+	var target_x = get_global_mouse_position().x
+	keranjang.global_position.x = clamp(target_x, batas_kiri, batas_kanan)
+
+func _spawn_kancing():
+	var kancing_baru = scene_kancing.instantiate()
+	add_child(kancing_baru)
+	
+	var jumlah_variasi = _hitung_jumlah_variasi()
+	var id_acak = id_target if randf() < 0.4 else randi() % jumlah_variasi
+	
+	var x_acak = randf_range(100, get_viewport_rect().size.x - 100)
+	kancing_baru.global_position = Vector2(x_acak, -50)
+	var kecepatan_acak = randf_range(200.0, 400.0)
+	
+	if gunakan_warna_asli_tekstur and daftar_tekstur_kancing.size() > 0:
+		kancing_baru.setup(Color.WHITE, id_acak, kecepatan_acak, daftar_tekstur_kancing[id_acak])
+	else:
+		var tex_dasar = daftar_tekstur_kancing[0] if daftar_tekstur_kancing.size() > 0 else null
+		kancing_baru.setup(daftar_warna_fallback[id_acak], id_acak, kecepatan_acak, tex_dasar)
+
+func _pada_kancing_tertangkap(area_yang_masuk: Area2D):
+	if not game_aktif: return
+	
+	if area_yang_masuk.has_method("setup"):
+		var pos_tangkap = area_yang_masuk.global_position
+		if area_yang_masuk.id_warna == id_target:
+			jumlah_terkumpul += 1
+			_update_label_target()
+			
+			# Game Juice saat menangkap kancing yang tepat
+			var rasio_progres = float(jumlah_terkumpul) / float(max(1, target_jumlah))
+			AudioManager.play_sfx("klik", 0.0, 0.9 + (rasio_progres * 0.35))
+			Juice.pop(keranjang, 1.18, 0.22)
+			Juice.flash(keranjang, Color(1.4, 1.6, 1.4, 1.0), 0.18)
+			Juice.pop(label_target, 1.35, 0.24)
+			Juice.pop(ikon_target, 1.2, 0.24)
+			Juice.sparkle(self, pos_tangkap, Color(1.0, 0.9, 0.3), 14)
+			Juice.teks_melayang(self, pos_tangkap - Vector2(0, 30), "+1!", Color(0.35, 1.0, 0.45))
+			
+			if jumlah_terkumpul >= target_jumlah:
+				_menang()
+		else:
+			# Game Juice saat salah menangkap kancing
+			AudioManager.play_sfx("salah")
+			Juice.shake(keranjang, 16.0, 0.25)
+			Juice.flash(keranjang, Color(1.8, 0.4, 0.4, 1.0), 0.25)
+			Juice.sparkle(self, pos_tangkap, Color(1.0, 0.3, 0.3), 12)
+			timer_global.kurangi_waktu(penalti_salah)
+			
+		area_yang_masuk.queue_free()
+
+func _update_label_target():
+	var sisa = target_jumlah - jumlah_terkumpul
+	label_target.text = "x " + str(sisa)
+
+func _menang():
+	if not game_aktif: return
+	game_aktif = false
+	timer_global.hentikan_timer()
+	timer_spawn.stop()
+	AudioManager.play_sfx("benar")
+	
+	var pusat_layar = get_viewport_rect().size * 0.5
+	Juice.sparkle(self, pusat_layar, Color(1.0, 0.9, 0.3), 28)
+	Juice.teks_melayang(self, pusat_layar, "TERKUMPUL!", Color(0.35, 1.0, 0.45))
+	minigame_selesai.emit(true)
+
+func _kalah():
+	if not game_aktif: return
+	game_aktif = false
+	timer_spawn.stop()
+	AudioManager.play_sfx("salah")
+	Juice.shake(self, 16.0, 0.3)
+	minigame_selesai.emit(false)
+
+
+=== FILE: PrototipeGameJahit\Script\LevelManager.gd ===
+extends Node
+
+# Sinyal untuk disambungkan rekan timmu ke sistem navigasi/pindah scene nanti
+signal level_selesai(lulus: bool)
+
+@export_category("Pengaturan Dialog Level")
+@export var file_dialog: DialogueResource
+@export var title_intro: String = "intro"
+@export var title_lulus: String = "evaluasi_lulus"
+@export var title_gagal: String = "evaluasi_gagal"
+
+@export_category("Pengaturan Minigame")
+@export var urutan_minigame: Array[PackedScene] = []
+@export var minimal_menang: int = 3 # Minimal berhasil di 3 dari 5 minigame untuk lulus
+
+@onready var wadah_minigame = $WadahMinigame
+@onready var layar_hitam = $CanvasLayerTransisi/LayarHitam
+
+const UI_DIALOG = preload("res://Scene/DialogueSystem.tscn")
+
+var skor_kemenangan: int = 0
+
+func _ready():
+	layar_hitam.modulate.a = 1.0
+	layar_hitam.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layar_hitam.process_mode = Node.PROCESS_MODE_ALWAYS
+	_jalankan_alur_level()
+
+func _jalankan_alur_level():
+	skor_kemenangan = 0
+	
+	# 1. BUKA LAYAR (FADE IN)
+	await _transisi_layar(0.0, 0.5)
+	
+	# 2. DIALOG PEMBUKA PELANGGAN
+	if file_dialog != null and not title_intro.is_empty():
+		DialogueManager.show_dialogue_balloon_scene(UI_DIALOG, file_dialog, title_intro)
+		await DialogueManager.dialogue_ended
+		
+		# Transisi halus menuju minigame pertama
+		await _transisi_layar(1.0, 0.4)
+		await _transisi_layar(0.0, 0.4)
+	
+	# 3. JALANKAN RANGKAIAN MINIGAME (DENGAN HINT NORMAL)
+	for i in range(urutan_minigame.size()):
+		if urutan_minigame[i] == null:
+			continue
+			
+		var minigame_baru = urutan_minigame[i].instantiate()
+		
+		# Pastikan HintOverlay menggunakan mode normal (bukan tutorial)
+		var node_hint = minigame_baru.get_node_or_null("HintOverlay")
+		if node_hint:
+			node_hint.is_tutorial = false
+			
+		wadah_minigame.add_child(minigame_baru)
+		
+		# Tunggu minigame selesai dimainkan
+		var sukses: bool = await minigame_baru.minigame_selesai
+		if sukses:
+			skor_kemenangan += 1
+			GlobalData.tambah_poin(1)
+			
+		await get_tree().create_timer(0.8).timeout
+		
+		# Tutup layar, hapus minigame lama, lalu buka layar lagi
+		await _transisi_layar(1.0, 0.4)
+		minigame_baru.queue_free()
+		await get_tree().create_timer(0.2).timeout
+		await _transisi_layar(0.0, 0.4)
+	
+	# 4. EVALUASI AKHIR & DIALOG PENUTUP PELANGGAN
+	var lulus: bool = skor_kemenangan >= minimal_menang
+	
+	if file_dialog != null:
+		var title_akhir = title_lulus if lulus else title_gagal
+		if not title_akhir.is_empty():
+			DialogueManager.show_dialogue_balloon_scene(UI_DIALOG, file_dialog, title_akhir)
+			await DialogueManager.dialogue_ended
+	
+	# 5. TRANSISI PENUTUP & KIRIM SINYAL SELESAI
+	await _transisi_layar(1.0, 0.8)
+	print("Level Selesai! Skor: ", skor_kemenangan, "/", urutan_minigame.size(), " | Lulus: ", lulus)
+	level_selesai.emit(lulus)
+
+func _transisi_layar(target_alpha: float, durasi: float) -> void:
+	var tween = layar_hitam.create_tween()
+	tween.tween_property(layar_hitam, "modulate:a", target_alpha, durasi)
+	await tween.finished
+
+
+=== FILE: PrototipeGameJahit\Script\level_section.gd ===
+extends Control
+
+@onready var back_button: Button =$BackButton/Button
+@onready var levels = [
+	$Section1,
+	$Section2,
+	$Section3,
+	$Section4
+]
+
+var back_tween: Tween
+
+func _ready() -> void:
+	update_levels()
+	back_button.mouse_entered.connect(_on_back_hover)
+	back_button.mouse_exited.connect(_on_back_exit)
+	back_button.pressed.connect(_on_back_pressed)
+
+	for i in range(levels.size()):
+		levels[i].pressed.connect(
+			_on_level_pressed.bind(i + 1)
+		)
+	
+
+func update_levels() -> void:
+	for i in range(levels.size()):
+		var level_id = i + 1
+		var unlocked = GameProgress.is_level_unlocked(level_id)
+
+		levels[i].disabled = not unlocked
+
+		var lock_icon = levels[i].get_node_or_null("LockIcon")
+
+		if lock_icon != null:
+			lock_icon.visible = not unlocked
+
+
+func _on_level_pressed(level_id: int) -> void:
+	if not GameProgress.is_level_unlocked(level_id):
+		return
+
+	GameProgress.selected_level = level_id
+
+	print("Memulai Level: ", level_id)
+
+	get_tree().change_scene_to_file(
+        "res://Scene/KumpulKancing.tscn"
+	)
+
+func _on_back_hover() -> void:
+	animate_back(Vector2(1.1, 1.1))
+
+
+func _on_back_exit() -> void:
+	animate_back(Vector2.ONE)
+
+func _on_back_pressed() -> void:
+	get_tree().change_scene_to_file(
+        "res://Scene/MainMenu.tscn"
+	)
+	
+func animate_back(target_scale: Vector2) -> void:
+	if back_tween and back_tween.is_running():
+		back_tween.kill()
+
+	back_tween = create_tween()
+
+	back_tween.tween_property(
+		back_button,
+		"scale",
+		target_scale,
+		0.15
+	).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+=== FILE: PrototipeGameJahit\Script\level_tutorial.gd ===
+extends Node
+
+signal tutorial_selesai(lulus: bool)
+
+@export var urutan_minigame: Array[PackedScene] = []
+
+@onready var wadah_minigame = $WadahMinigame
+@onready var layar_hitam = $CanvasLayerTransisi/LayarHitam
+
+const FILE_CERITA = preload("res://Dialogue/cerita_tutorial.dialogue")
+const UI_DIALOG = preload("res://Scene/DialogueSystem.tscn")
+
+var daftar_nama_minigame = ["pilih_kain", "potong_kain", "jahit_kain"]
+var skor_kemenangan = 0
+
+func _ready():
+	layar_hitam.modulate.a = 1.0
+	layar_hitam.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layar_hitam.process_mode = Node.PROCESS_MODE_ALWAYS
+	_jalankan_skenario_sutradara()
+
+func _jalankan_skenario_sutradara():
+	skor_kemenangan = 0
+	AudioManager.play_bgm("ingame")
+	
+	# 1. BUKA LAYAR & INTRO
+	var tween_buka = layar_hitam.create_tween()
+	tween_buka.tween_property(layar_hitam, "modulate:a", 0.0, 0.5)
+	await tween_buka.finished
+	
+	DialogueManager.show_dialogue_balloon_scene(UI_DIALOG, FILE_CERITA, "intro")
+	await DialogueManager.dialogue_ended
+	
+	# FADE OUT SETELAH INTRO (Sebelum Minigame 1)
+	var tween_tutup_intro = layar_hitam.create_tween()
+	tween_tutup_intro.tween_property(layar_hitam, "modulate:a", 1.0, 0.4)
+	await tween_tutup_intro.finished
+	
+	# Buka layar perlahan untuk minigame pertama
+	var tween_buka_minigame1 = layar_hitam.create_tween()
+	tween_buka_minigame1.tween_property(layar_hitam, "modulate:a", 0.0, 0.4)
+	await tween_buka_minigame1.finished
+	
+	# 2. LOOPING SEMUA MINIGAME
+	for i in range(urutan_minigame.size()):
+		var minigame_baru = urutan_minigame[i].instantiate()
+		var node_hint = minigame_baru.get_node_or_null("HintOverlay")
+		var nama_fase = daftar_nama_minigame[i] if i < daftar_nama_minigame.size() else "umum"
+		
+		if node_hint:
+			node_hint.is_tutorial = true
+			node_hint.judul_dialog_tutorial = "hint_" + nama_fase
+			
+		wadah_minigame.add_child(minigame_baru)
+		
+		var sukses = await minigame_baru.minigame_selesai 
+		await get_tree().create_timer(1.0).timeout
+		
+		if sukses:
+			skor_kemenangan += 1
+			DialogueManager.show_dialogue_balloon_scene(UI_DIALOG, FILE_CERITA, "menang_" + nama_fase)
+		else:
+			DialogueManager.show_dialogue_balloon_scene(UI_DIALOG, FILE_CERITA, "kalah_" + nama_fase)
+			
+		await DialogueManager.dialogue_ended
+		
+		var tween_tutup = layar_hitam.create_tween()
+		tween_tutup.tween_property(layar_hitam, "modulate:a", 1.0, 0.4)
+		await tween_tutup.finished
+		
+		minigame_baru.queue_free()
+		await get_tree().create_timer(0.2).timeout
+		
+		var tween_buka_lagi = layar_hitam.create_tween()
+		tween_buka_lagi.tween_property(layar_hitam, "modulate:a", 0.0, 0.4)
+		await tween_buka_lagi.finished
+
+	# 3. EVALUASI AKHIR (POST DIALOG)
+	var lulus = skor_kemenangan >= 2
+	if lulus:
+		DialogueManager.show_dialogue_balloon_scene(UI_DIALOG, FILE_CERITA, "evaluasi_lulus")
+	else:
+		DialogueManager.show_dialogue_balloon_scene(UI_DIALOG, FILE_CERITA, "evaluasi_gagal")
+		
+	await DialogueManager.dialogue_ended
+	
+	var tween_tutup_final = layar_hitam.create_tween()
+	tween_tutup_final.tween_property(layar_hitam, "modulate:a", 1.0, 1.0)
+	await tween_tutup_final.finished
+	
+	print("Tutorial Selesai. Lulus: ", lulus)
+	tutorial_selesai.emit(lulus)
+
+
+=== FILE: PrototipeGameJahit\Script\MainMenu.gd ===
+extends Control
+
+@onready var play_button = $Background/VBoxContainer/Play
+@onready var setting_button =$Background/VBoxContainer/Setting
+@onready var credit_button =$Background/VBoxContainer/Credits
+
+
+func _ready():
+	play_button.pressed.connect(_on_play_pressed)
+	setting_button.pressed.connect(_on_setting_pressed)
+	credit_button.pressed.connect(_on_credit_pressed)
+	
+func _on_play_pressed():
+	print("Game Dimulai")
+	# get_tree().change_scene_to_file("res://Scene/Level1.tscn")
+
+func _on_setting_pressed():
+	get_tree().change_scene_to_file("res://Scene/Setting.tscn")
+
+func _on_credit_pressed():
+	print("Credits dibuka")
+
+
+=== FILE: PrototipeGameJahit\Script\masukin_benang.gd ===
+extends Control
+
+signal minigame_selesai(sukses: bool)
+
+@onready var bar_ketenangan = $BarKetenangan
+@onready var wadah_jarum = $WadahJarum
+@onready var timer_global = $TimerGlobal
+@onready var node_hint = $HintOverlay
+
+@export var durasi_waktu: float = 10.0
+@export var ketenangan_berkurang_per_detik: float = 25.0
+@export var tambah_ketenangan_per_tap: float = 10
+
+var game_aktif: bool = false
+var posisi_awal_jarum: Vector2
+
+
+func _ready():
+	posisi_awal_jarum = wadah_jarum.position
+	timer_global.waktu_habis.connect(_kalah)
+	bar_ketenangan.value = 0
+	bar_ketenangan.max_value = 150
+	
+	node_hint.hint_selesai.connect(_mulai_minigame)
+	node_hint.mulai_tampilkan_hint()
+
+func _mulai_minigame():
+	timer_global.mulai_timer(durasi_waktu)
+	game_aktif = true
+
+func _process(delta):
+	if not game_aktif: return
+		
+	if bar_ketenangan.value > 0:
+		bar_ketenangan.value -= ketenangan_berkurang_per_detik * delta
+		
+	_aplikasikan_getaran()
+
+func _aplikasikan_getaran():
+	var level_stres = 1.0 - (bar_ketenangan.value / bar_ketenangan.max_value)
+	var intensitas_maksimal = 20.0
+	
+	if level_stres > 0.05:
+		var getaran_acak_x = randf_range(-1.0, 1.0) * intensitas_maksimal * level_stres
+		var getaran_acak_y = randf_range(-1.0, 1.0) * intensitas_maksimal * level_stres
+		wadah_jarum.position = posisi_awal_jarum + Vector2(getaran_acak_x, getaran_acak_y)
+	else:
+		wadah_jarum.position = posisi_awal_jarum
+
+func _input(event):
+	
+	if not game_aktif: return
+	
+	var ditekan = event.is_action_pressed("ui_accept") or \
+				  (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.is_pressed()) or \
+				  (event is InputEventScreenTouch and event.pressed)
+	
+	if ditekan:
+		get_viewport().set_input_as_handled()
+		bar_ketenangan.value += tambah_ketenangan_per_tap
+		
+		if bar_ketenangan.value >= bar_ketenangan.max_value:
+			_menang()
+	var rasio_tenang = bar_ketenangan.value / max(1.0, bar_ketenangan.max_value)
+	AudioManager.play_sfx("klik", -2.0, 0.85 + (rasio_tenang * 0.4))
+	Juice.pop(bar_ketenangan, 1.08, 0.16)
+	Juice.flash(bar_ketenangan, Color(1.3, 1.6, 1.4, 1.0), 0.14)
+	
+func _menang():
+	if not game_aktif: return
+	game_aktif = false
+	timer_global.hentikan_timer()
+	AudioManager.play_sfx("benar")
+
+	var pusat_layar = get_viewport_rect().size * 0.5
+	Juice.pop(bar_ketenangan, 1.2, 0.3)
+	Juice.sparkle(self, pusat_layar, Color(1.0, 0.9, 0.3), 26)
+	Juice.teks_melayang(self, pusat_layar - Vector2(0, 60), "MASUK!", Color(0.35, 1.0, 0.45))
+	minigame_selesai.emit(true)
+
+func _kalah():
+	if not game_aktif: return
+	game_aktif = false
+	AudioManager.play_sfx("salah")
+	Juice.shake(self, 16.0, 0.3)
+	Juice.flash(bar_ketenangan, Color(1.8, 0.4, 0.4, 1.0), 0.25)
+	minigame_selesai.emit(false)
+
+
+=== FILE: PrototipeGameJahit\Script\OverlayDialogue.gd ===
+extends CanvasLayer
+
+@onready var nama_karakter = $PanelDialog/NamaKarakter
+@onready var teks_dialog = $PanelDialog/TeksDialog
+@onready var portret_kiri = $PortretKiri
+
+# FUNGSI WAJIB INI AKAN DIPANGGIL OLEH PLUGIN
+func start(dialogue_resource: DialogueResource, title: String, extra_game_states: Array = []):
+	DialogueManager.dialogue_ended.connect(_selesai)
+	
+	# Minta baris pertama ke plugin
+	var baris_dialog = await DialogueManager.get_next_dialogue_line(dialogue_resource, title, extra_game_states)
+	_tampilkan_baris(baris_dialog)
+
+func _tampilkan_baris(baris: DialogueLine):
+	if baris == null:
+		queue_free() # Tutup UI jika percakapan habis
+		return
+		
+	nama_karakter.text = baris.character
+	teks_dialog.text = baris.text
+	
+	# --- BACA TAGS DARI FILE DIALOGUE ---
+	for tag in baris.tags:
+		if tag == "fokus=kiri":
+			portret_kiri.modulate = Color(1, 1, 1, 1) # Terang
+		elif tag == "fokus=kanan":
+			portret_kiri.modulate = Color(0.5, 0.5, 0.5, 1) # Gelap
+			
+	# Di sini kamu bisa tambahkan animasi ngetik (Typewriter) 
+	# atau memunculkan panel Hint jika ada tag #tampilkan_hint
+
+func _input(event):
+	if event is InputEventMouseButton and event.is_pressed():
+		get_viewport().set_input_as_handled()
+		# Minta baris selanjutnya ke plugin saat diklik...
+		
+# Fungsi ini akan otomatis dipanggil oleh plugin saat percakapan mencapai => END
+func _selesai(_resource: DialogueResource):
+	queue_free() # Hapus UI Overlay Dialog dari layar
+
+
+=== FILE: PrototipeGameJahit\Script\pasang_kancing.gd ===
+extends Control
+
+signal minigame_selesai(sukses: bool)
+
+enum Arah { ATAS, BAWAH, KIRI, KANAN }
+
+@onready var timer_global = $TimerGlobal
+@onready var panah_target = $WadahPanah/PanahTarget.get_children()
+@onready var panah_pemain = $WadahPanah/PanahPemain.get_children()
+@onready var gambar_kancing = $Kancing
+@onready var node_hint = $HintOverlay
+
+@export var tekstur_hitam_atas: Texture2D
+@export var tekstur_putih_atas: Texture2D
+@export var tahapan_tekstur_kancing: Array[Texture2D] = []
+@export var total_ronde: int = 3
+@export var durasi_waktu: float = 15.0
+
+var ronde_saat_ini: int = 0
+var urutan_target: Array[Arah] = []
+var indeks_input_sekarang: int = 0
+var game_aktif: bool = false
+
+var posisi_awal_swipe: Vector2
+var sedang_swipe: bool = false
+var minimal_jarak_swipe: float = 60.0
+
+func _ready():
+	timer_global.waktu_habis.connect(_kalah)
+	
+	gambar_kancing.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	gambar_kancing.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	gambar_kancing.flip_h = false
+	gambar_kancing.flip_v = false
+	_perbarui_tampilan_kancing(0)
+	
+	node_hint.hint_selesai.connect(_mulai_minigame)
+	node_hint.mulai_tampilkan_hint()
+
+func _mulai_minigame():
+	ronde_saat_ini = 0
+	_perbarui_tampilan_kancing(0)
+	timer_global.mulai_timer(durasi_waktu)
+	game_aktif = true
+	_buat_ronde_baru()
+
+func _perbarui_tampilan_kancing(indeks_tahap: int):
+	if tahapan_tekstur_kancing.is_empty():
+		return
+	var idx_aman = clamp(indeks_tahap, 0, tahapan_tekstur_kancing.size() - 1)
+	gambar_kancing.texture = tahapan_tekstur_kancing[idx_aman]
+
+func _buat_ronde_baru():
+	indeks_input_sekarang = 0
+	urutan_target.clear()
+	
+	for kotak_pemain in panah_pemain:
+		kotak_pemain.texture = null
+		
+	await get_tree().process_frame
+		
+	for i in range(4):
+		var arah_acak = Arah.values()[randi() % Arah.size()]
+		urutan_target.append(arah_acak)
+		
+		var kotak_target = panah_target[i] as TextureRect
+		kotak_target.texture = tekstur_hitam_atas
+		kotak_target.pivot_offset = kotak_target.size / 2.0
+		kotak_target.rotation_degrees = _dapatkan_derajat_rotasi(arah_acak)
+		Juice.pop(kotak_target, 1.15, 0.2)
+
+func _input(event):
+	if not game_aktif: return
+	
+	if event is InputEventScreenTouch or event is InputEventMouseButton:
+		if event.is_pressed():
+			sedang_swipe = true
+			posisi_awal_swipe = event.position
+		else:
+			sedang_swipe = false
+			
+	elif event is InputEventScreenDrag or event is InputEventMouseMotion:
+		if sedang_swipe:
+			var vektor_geser = event.position - posisi_awal_swipe
+			if vektor_geser.length() > minimal_jarak_swipe:
+				_proses_arah_swipe(vektor_geser)
+				sedang_swipe = false 
+
+func _proses_arah_swipe(vektor_swipe: Vector2):
+	var arah_usapan: Arah
+	if abs(vektor_swipe.x) > abs(vektor_swipe.y):
+		arah_usapan = Arah.KANAN if vektor_swipe.x > 0 else Arah.KIRI
+	else:
+		arah_usapan = Arah.BAWAH if vektor_swipe.y > 0 else Arah.ATAS
+		
+	_cek_jawaban(arah_usapan)
+
+func _cek_jawaban(arah_ditebak: Arah):
+	if arah_ditebak == urutan_target[indeks_input_sekarang]:
+		var kotak_pemain = panah_pemain[indeks_input_sekarang] as TextureRect
+		kotak_pemain.texture = tekstur_putih_atas
+		kotak_pemain.pivot_offset = kotak_pemain.size / 2.0 
+		kotak_pemain.rotation_degrees = _dapatkan_derajat_rotasi(arah_ditebak)
+		
+		# Game Juice tiap gesekan panah yang benar
+		AudioManager.play_sfx("klik", 0.0, 0.95 + (indeks_input_sekarang * 0.08))
+		Juice.pop(kotak_pemain, 1.32, 0.22)
+		Juice.flash(kotak_pemain, Color(1.5, 1.8, 1.5, 1.0), 0.18)
+		Juice.pop(gambar_kancing, 1.05, 0.18)
+		Juice.sparkle(self, kotak_pemain.global_position + kotak_pemain.size * 0.5, Color(0.5, 0.95, 1.0), 10)
+		
+		indeks_input_sekarang += 1
+		
+		if indeks_input_sekarang >= 4:
+			ronde_saat_ini += 1
+			var pusat_kancing = gambar_kancing.global_position + (gambar_kancing.size * 0.5)
+			
+			if ronde_saat_ini >= total_ronde:
+				# Tantangan ke-3 (terakhir): kancing tidak ganti sprite, tapi diberi efek pengencangan maksimal!
+				Juice.pop(gambar_kancing, 1.26, 0.38)
+				Juice.flash(gambar_kancing, Color(1.9, 1.8, 1.3, 1.0), 0.35)
+				Juice.sparkle(self, pusat_kancing, Color(1.0, 0.9, 0.3), 30)
+				Juice.teks_melayang(self, pusat_kancing - Vector2(0, 60), "KENCANG SEMPURNA!", Color(0.35, 1.0, 0.45))
+				_menang()
+			else:
+				# Tantangan ke-1 & ke-2: ganti tahap benang + pop + percikan
+				_perbarui_tampilan_kancing(ronde_saat_ini)
+				AudioManager.play_sfx_variasi("cutting", 0.06)
+				Juice.pop(gambar_kancing, 1.18, 0.3)
+				Juice.flash(gambar_kancing, Color(1.6, 1.6, 1.3, 1.0), 0.25)
+				Juice.sparkle(self, pusat_kancing, Color(1.0, 0.9, 0.35), 20)
+				Juice.teks_melayang(self, pusat_kancing - Vector2(0, 60), "TERJAHIT!", Color(0.4, 1.0, 0.5))
+				
+				game_aktif = false
+				await get_tree().create_timer(0.5).timeout
+				game_aktif = true
+				_buat_ronde_baru()
+	else:
+		AudioManager.play_sfx("salah")
+		_layar_bergetar()
+		Juice.flash($WadahPanah, Color(1.8, 0.4, 0.4, 1.0), 0.22)
+		Juice.teks_melayang(self, $WadahPanah.global_position + Vector2($WadahPanah.size.x * 0.5, -20), "ULANGI!", Color(1.0, 0.35, 0.35))
+		indeks_input_sekarang = 0
+		for kotak_pemain in panah_pemain:
+			kotak_pemain.texture = null
+
+func _layar_bergetar():
+	var posisi_asli = position
+	var tween = create_tween().set_trans(Tween.TRANS_SINE)
+	for i in range(4):
+		var getar_x = randf_range(-15, 15)
+		tween.tween_property(self, "position:x", posisi_asli.x + getar_x, 0.05)
+	tween.tween_property(self, "position:x", posisi_asli.x, 0.05)
+
+func _dapatkan_derajat_rotasi(arah: Arah) -> float:
+	match arah:
+		Arah.KANAN: return 0.0
+		Arah.BAWAH: return 90.0
+		Arah.KIRI: return 180.0
+		Arah.ATAS: return 270.0
+	return 0.0
+
+func _menang():
+	if not game_aktif: return
+	game_aktif = false
+	timer_global.hentikan_timer()
+	AudioManager.play_sfx("benar")
+	minigame_selesai.emit(true)
+
+func _kalah():
+	if not game_aktif: return
+	game_aktif = false
+	AudioManager.play_sfx("salah")
+	Juice.shake(self, 16.0, 0.3)
+	minigame_selesai.emit(false)
+
+
+=== FILE: PrototipeGameJahit\Script\PauseMenu.gd ===
+extends Control;
+
+@onready var pause_panel = $"Panel/Panel PauseMenu"
+@onready var pause_button = $Panel/HBoxContainer/Button
+@onready var play_button = $"Panel/Panel PauseMenu/HBoxContainer/Play"
+
+func _ready():
+	# Pause menu disembunyikan ketika game mulai
+	pause_panel.visible = false
+	
+	# Supaya PauseMenu tetap bisa menerima input
+	# walaupun game sedang di-pause
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	
+	# Hubungkan tombol menu
+	pause_button.pressed.connect(toggle_pause)
+	play_button.pressed.connect(resume_game)
+
+
+func toggle_pause():
+	if get_tree().paused:
+		resume_game()
+	else:
+		pause_game()
+
+
+func pause_game():
+	# Sembunyikan tombol pause
+	pause_button.visible = false
+	
+	# Tampilkan panel pause
+	pause_panel.visible = true
+	
+	# Pause game
+	get_tree().paused = true
+
+
+func resume_game():
+	# Sembunyikan panel pause
+	pause_panel.visible = false
+	
+	# Tampilkan tombol pause lagi
+	pause_button.visible = true
+	
+	# Jalankan game lagi
+	get_tree().paused = false
+
+
+=== FILE: PrototipeGameJahit\Script\PilihKain.gd ===
+extends Control
+
+@export var database_kain: Array[Texture2D]
+@onready var target_kain = $UkuranTarget/TargetKain
+@onready var wadah = $RakKain/WadahPilihan
+@onready var tombol_kain = wadah.get_children()
+@onready var label_nama_kain = $Bingkai/LabelNamaKain
+@onready var timer_global = $TimerGlobal
+@onready var node_hint = $HintOverlay
+
+var posisi_awal_y_wadah = 0.0
+var sudah_memilih = false
+var index_jawaban_benar = 0
+var tween_hover: Tween
+@export var durasi_waktu: float = 10.0
+signal minigame_selesai(sukses: bool)
+
+func _ready():
+	posisi_awal_y_wadah = wadah.position.y
+	_hubungkan_sinyal()
+	timer_global.waktu_habis.connect(_saat_waktu_habis)
+
+	node_hint.hint_selesai.connect(_mulai_minigame)
+	node_hint.mulai_tampilkan_hint()
+
+func _mulai_minigame():
+	_siapkan_ronde_baru()
+		
+func _hubungkan_sinyal():
+	for i in range(tombol_kain.size()):
+		var tombol = tombol_kain[i]
+		tombol.mouse_entered.connect(_saat_hover.bind(tombol))
+		tombol.mouse_exited.connect(_saat_hover_selesai)
+		tombol.pressed.connect(_saat_dipilih.bind(i, tombol))
+
+func _siapkan_ronde_baru():
+	timer_global.mulai_timer(durasi_waktu)
+	if database_kain.size() < 3:
+		push_error("Database butuh minimal 3 tekstur kain!")
+		return	
+		
+	var pilihan_tersedia = database_kain.duplicate()
+	pilihan_tersedia.shuffle() 
+	
+	var kain_benar = pilihan_tersedia.pop_back()
+	var kain_salah_1 = pilihan_tersedia.pop_back()
+	var kain_salah_2 = pilihan_tersedia.pop_back()
+	
+	target_kain.texture = kain_benar
+	Juice.pop($Bingkai, 1.1, 0.3)
+	
+	var path_tekstur = kain_benar.resource_path
+	var nama_file = path_tekstur.get_file() 
+	var nama_bersih = nama_file.get_basename().replace("_", " ").capitalize()
+	label_nama_kain.text = nama_bersih
+	
+	var daftar_pilihan = [kain_benar, kain_salah_1, kain_salah_2]
+	daftar_pilihan.shuffle()
+	
+	for i in range(tombol_kain.size()):
+		var tombol = tombol_kain[i] as TextureButton
+		tombol.texture_normal = daftar_pilihan[i]
+		tombol.pivot_offset = tombol.size / 2.0
+		if daftar_pilihan[i] == kain_benar:
+			index_jawaban_benar = i
+		
+	GlobalData.tekstur_kain_terpilih = kain_benar
+			
+func _saat_hover(tombol_aktif: TextureButton):
+	if sudah_memilih: return
+	AudioManager.play_sfx_variasi("ngambil_kain", 0.06, -3.0)
+	
+	if tween_hover and tween_hover.is_valid():
+		tween_hover.kill()
+		
+	tween_hover = create_tween().set_parallel(true)
+	for tombol in tombol_kain:
+		tombol.pivot_offset = tombol.size / 2.0
+		if tombol == tombol_aktif:
+			tween_hover.tween_property(tombol, "position:y", -45.0, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			tween_hover.tween_property(tombol, "scale", Vector2(1.07, 1.07), 0.12)
+			tween_hover.tween_property(tombol, "rotation_degrees", randf_range(-2.5, 2.5), 0.12)
+		else:
+			tween_hover.tween_property(tombol, "position:y", 10.0, 0.12)
+			tween_hover.tween_property(tombol, "scale", Vector2(0.96, 0.96), 0.12)
+			tween_hover.tween_property(tombol, "rotation_degrees", 0.0, 0.12)
+
+func _saat_hover_selesai():
+	if sudah_memilih: return
+	if tween_hover and tween_hover.is_valid():
+		tween_hover.kill()
+	tween_hover = create_tween().set_parallel(true)
+	for tombol in tombol_kain:
+		tween_hover.tween_property(tombol, "position:y", 0.0, 0.15)
+		tween_hover.tween_property(tombol, "scale", Vector2.ONE, 0.15)
+		tween_hover.tween_property(tombol, "rotation_degrees", 0.0, 0.15)
+
+func _saat_dipilih(indeks: int, tombol_terpilih: TextureButton):
+	if sudah_memilih: return
+	sudah_memilih = true
+	AudioManager.play_sfx("klik")
+	timer_global.hentikan_timer()
+	
+	if tween_hover and tween_hover.is_valid():
+		tween_hover.kill()
+
+	for tombol in tombol_kain:
+		var posisi_global_sekarang = tombol.global_position
+		wadah.remove_child(tombol)
+		add_child(tombol)
+		tombol.global_position = posisi_global_sekarang
+
+	var tween_pilih = create_tween().set_parallel(true).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	
+	for tombol in tombol_kain:
+		if tombol == tombol_terpilih:
+			var posisi_tengah = get_viewport_rect().size / 2.0 - (tombol.size / 2.0)
+			tween_pilih.tween_property(tombol, "global_position", posisi_tengah, 0.45)
+			tween_pilih.tween_property(tombol, "scale", Vector2(1.15, 1.15), 0.45)
+			tween_pilih.tween_property(tombol, "rotation_degrees", 0.0, 0.3)
+		else:
+			tween_pilih.tween_property(tombol, "global_position:y", tombol.global_position.y + 600.0, 0.4).set_trans(Tween.TRANS_SINE)
+	
+	tween_pilih.chain().tween_callback(_cek_hasil.bind(indeks, tombol_terpilih))
+
+func _saat_waktu_habis():
+	if sudah_memilih: return
+	sudah_memilih = true
+	_cek_hasil(-1, null)
+
+func _cek_hasil(indeks: int, tombol_terpilih: TextureButton):
+	var pusat_layar = get_viewport_rect().size / 2.0
+	if indeks == index_jawaban_benar:
+		AudioManager.play_sfx("benar")
+		if tombol_terpilih:
+			Juice.flash(tombol_terpilih, Color(1.6, 1.6, 1.3, 1.0), 0.25)
+			Juice.pop(tombol_terpilih, 1.25, 0.3)
+		Juice.sparkle(self, pusat_layar, Color(1.0, 0.85, 0.2), 26)
+		Juice.teks_melayang(self, pusat_layar - Vector2(0, 120), "TEPAT!", Color(0.3, 1.0, 0.4))
+		minigame_selesai.emit(true)
+	elif indeks == -1:
+		AudioManager.play_sfx("salah")
+		Juice.shake(self, 16.0, 0.3)
+		Juice.teks_melayang(self, pusat_layar, "WAKTU HABIS!", Color(1.0, 0.3, 0.3))
+		minigame_selesai.emit(false)
+	else:
+		AudioManager.play_sfx("salah")
+		if tombol_terpilih:
+			Juice.flash(tombol_terpilih, Color(1.6, 0.4, 0.4, 1.0), 0.25)
+			Juice.shake(tombol_terpilih, 18.0, 0.3)
+		Juice.teks_melayang(self, pusat_layar - Vector2(0, 120), "SALAH KAIN!", Color(1.0, 0.35, 0.35))
+		minigame_selesai.emit(false)
+
+
+=== FILE: PrototipeGameJahit\Script\potong_kain.gd ===
+extends Control
+
+@onready var indikator = $UI_SkillCheck/IndikatorJarum
+@onready var zona_hijau = $UI_SkillCheck/BackgroundBar/ZonaHijau
+@onready var bg_bar = $UI_SkillCheck/BackgroundBar
+@onready var gunting_besar = $VisualPotong/Kain/LintasanPola/PengikutJalur/GuntingBesar
+@onready var kamera = $Kamera
+@onready var wadah_centang = $UI_SkillCheck/WadahCentang
+@onready var jalur_pola = $VisualPotong/Kain/LintasanPola
+@onready var pengikut_jalur = $VisualPotong/Kain/LintasanPola/PengikutJalur
+@onready var jejak_potongan = $VisualPotong/Kain/LintasanPola/JejakPotongan
+@onready var kain_rect = $VisualPotong/Kain 
+@onready var timer_global = $TimerGlobal
+@onready var latar_kain = $BackgroundKain
+@onready var node_hint = $HintOverlay
+
+@export var durasi_waktu: float = 10.0
+@export var penalti_salah: float = 1.5 # Pengurangan waktu (detik) saat potongan meleset
+signal minigame_selesai(sukses: bool)
+
+var kecepatan_indikator = 500.0
+var arah = 1
+var batas_kiri = 0.0
+var batas_kanan = 0.0
+var target_progres = 3
+var progres_saat_ini = 0
+var game_aktif = false
+var sedang_finishing = false # Tetap menggambar sisa garis saat animasi potong terakhir berjalan
+
+func _ready():
+	timer_global.waktu_habis.connect(_waktu_habis)
+	
+	jalur_pola.position = Vector2.ZERO
+	jejak_potongan.position = Vector2.ZERO
+	if GlobalData.tekstur_kain_terpilih != null:
+		latar_kain.texture = GlobalData.tekstur_kain_terpilih
+	_buat_jalur_otomatis(kain_rect.texture)
+	
+	jejak_potongan.clear_points()
+	jejak_potongan.add_point(pengikut_jalur.position)
+	gunting_besar.play("diam")
+	
+	node_hint.hint_selesai.connect(_mulai_minigame)
+	node_hint.mulai_tampilkan_hint()
+
+func _mulai_minigame():
+	batas_kiri = bg_bar.global_position.x
+	batas_kanan = bg_bar.global_position.x + bg_bar.size.x - indikator.size.x
+	
+	game_aktif = true
+	sedang_finishing = false
+	timer_global.mulai_timer(durasi_waktu)
+
+func _buat_jalur_otomatis(tekstur: Texture2D):
+	if not tekstur: return
+	
+	var gambar = tekstur.get_image()
+	var bitmap = BitMap.new()
+	bitmap.create_from_image_alpha(gambar, 0.1) 
+	
+	var kotak_batas = Rect2(Vector2.ZERO, gambar.get_size())
+	var array_poligon = bitmap.opaque_to_polygons(kotak_batas, 0.1)
+	
+	if array_poligon.size() > 0:
+		var kurva_baru = Curve2D.new()
+		var outline_terluar = array_poligon[0] 
+		
+		var tex_size = tekstur.get_size()
+		var rect_size = kain_rect.size
+		
+		var skala = min(rect_size.x / tex_size.x, rect_size.y / tex_size.y)
+		var ukuran_visual_di_layar = tex_size * skala
+		var offset_tengah = (rect_size - ukuran_visual_di_layar) / 2.0
+		
+		for titik in outline_terluar:
+			var titik_presisi = (titik * skala) + offset_tengah
+			kurva_baru.add_point(titik_presisi)
+			
+		if kurva_baru.get_point_count() > 0:
+			kurva_baru.add_point(kurva_baru.get_point_position(0))
+			
+		jalur_pola.curve = kurva_baru
+
+func _input(event):
+	if not game_aktif: return
+	
+	var ditekan = event.is_action_pressed("ui_accept") or \
+				  (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.is_pressed()) or \
+				  (event is InputEventScreenTouch and event.pressed)
+				
+	if ditekan:
+		get_viewport().set_input_as_handled()
+		_cek_potongan()
+		
+func _process(delta):
+	# Tetap menggambar jejak garis jika gunting masih bergerak menyelesaikan potongan terakhir
+	if game_aktif or sedang_finishing:
+		if jejak_potongan.get_point_count() > 0:
+			var posisi_terakhir = jejak_potongan.get_point_position(jejak_potongan.get_point_count() - 1)
+			if posisi_terakhir.distance_to(pengikut_jalur.position) > 2.0: 
+				jejak_potongan.add_point(pengikut_jalur.position)
+				
+	if not game_aktif: return
+	
+	indikator.global_position.x += kecepatan_indikator * arah * delta
+	
+	if indikator.global_position.x >= batas_kanan:
+		arah = -1
+		indikator.global_position.x = batas_kanan 
+	elif indikator.global_position.x <= batas_kiri:
+		arah = 1
+		indikator.global_position.x = batas_kiri
+
+func _cek_potongan():
+	var posisi_tengah_jarum = indikator.global_position.x + (indikator.size.x / 2.0)
+	var batas_kiri_hijau = zona_hijau.global_position.x
+	var batas_kanan_hijau = zona_hijau.global_position.x + zona_hijau.size.x
+	
+	if posisi_tengah_jarum >= batas_kiri_hijau and posisi_tengah_jarum <= batas_kanan_hijau:
+		_sukses_memotong()
+	else:
+		_gagal_memotong()
+
+func _sukses_memotong():
+	progres_saat_ini += 1
+	gunting_besar.play("potong")
+	
+	Juice.flash(zona_hijau, Color(1.8, 2.0, 1.8, 1.0), 0.2)
+	Juice.pop(bg_bar, 1.06, 0.2)
+	Juice.sparkle(self, gunting_besar.global_position, Color(0.4, 1.0, 0.5), 14)
+	Juice.teks_melayang(self, bg_bar.global_position + Vector2(bg_bar.size.x * 0.5, -30), "PRESISI!", Color(0.35, 1.0, 0.45))
+	
+	var tween_zoom = create_tween()
+	tween_zoom.tween_property(kamera, "zoom", Vector2(1.04, 1.04), 0.08).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tween_zoom.tween_property(kamera, "zoom", Vector2.ONE, 0.16).set_trans(Tween.TRANS_SINE)
+	
+	if progres_saat_ini <= target_progres:
+		var centang = wadah_centang.get_child(progres_saat_ini - 1)
+		centang.modulate = Color(0.0, 0.705, 0.118, 1.0)
+		Juice.pop(centang, 1.35, 0.28)
+	
+	var rasio_target = float(progres_saat_ini) / float(target_progres)
+	
+	var tween = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tween.tween_property(pengikut_jalur, "progress_ratio", rasio_target, 0.25)
+	
+	if progres_saat_ini >= target_progres:
+		game_aktif = false
+		sedang_finishing = true
+		timer_global.hentikan_timer()
+		AudioManager.play_sfx("gunting_robek")
+		Juice.sparkle(self, kain_rect.global_position + kain_rect.size * 0.5, Color(1.0, 0.9, 0.3), 26)
+		tween.finished.connect(func():
+			# Kunci titik akhir potongan agar jalur tertutup penuh
+			jejak_potongan.add_point(pengikut_jalur.position)
+			sedang_finishing = false
+			gunting_besar.play("diam")
+			minigame_selesai.emit(true)
+		)
+	else:
+		AudioManager.play_sfx_variasi("cutting", 0.08)
+		tween.finished.connect(func():
+			gunting_besar.play("diam")
+		)
+
+func _gagal_memotong():
+	AudioManager.play_sfx("salah")
+	Juice.flash(bg_bar, Color(1.8, 0.4, 0.4, 1.0), 0.22)
+	Juice.shake($UI_SkillCheck, 14.0, 0.22)
+	Juice.teks_melayang(self, bg_bar.global_position + Vector2(bg_bar.size.x * 0.5, -30), "MELENCENG!", Color(1.0, 0.35, 0.35))
+	
+	_getar_kamera()
+	# Kurangi waktu timer sebagai penalti salah potong
+	timer_global.kurangi_waktu(penalti_salah)
+
+func _getar_kamera():
+	var tween_kamera = create_tween()
+	for i in range(6):
+		var offset_acak = Vector2(randf_range(-15, 15), randf_range(-15, 15))
+		tween_kamera.tween_property(kamera, "offset", offset_acak, 0.05)
+	tween_kamera.tween_property(kamera, "offset", Vector2.ZERO, 0.05)
+	
+func _waktu_habis():
+	if not game_aktif: return
+	game_aktif = false
+	sedang_finishing = false
+	timer_global.hentikan_timer()
+	_getar_kamera()
+	minigame_selesai.emit(false)
+
+
+=== FILE: PrototipeGameJahit\Script\Setting.gd ===
+extends Control
+
+@onready var master_volume = $"Panel/VBoxContainer/Box Master/MasterVolume"
+@onready var music_volume = $"Panel/VBoxContainer/Box Music/MusicVolume"
+@onready var sfx_volume = $"Panel/VBoxContainer/Box Sfx/SFXVolume"
+
+@onready var resolution = $"Panel/VBoxContainer/Box Resolution/Resolution"
+@onready var display = $"Panel/VBoxContainer/Box Display/Display Mode"
+
+@onready var apply_button = $"Panel/VBoxContainer/Box Click/Apply"
+@onready var back_button = $"Panel/VBoxContainer/Box Click/Back"
+
+var resolutions = [
+	Vector2i(1280, 720),
+	Vector2i(1600, 900),
+	Vector2i(1920, 1080),
+]
+
+func _ready():
+	# Tombol
+	apply_button.pressed.connect(_on_play_pressed)
+	back_button.pressed.connect(_on_back_pressed)
+
+	#volume 
+	master_volume.value = 100
+	music_volume.value = 100
+	sfx_volume.value = 100
+
+func _on_play_pressed():
+	var selected_resolution = resolutions[resolution.selected]
+
+	DisplayServer.window_set_size(selected_resolution)
+
+	if display.selected == 0:
+		# Fullscreen
+		DisplayServer.window_set_mode(
+			DisplayServer.WINDOW_MODE_FULLSCREEN
+		)
+	else:
+		# Windowed
+		DisplayServer.window_set_mode(
+			DisplayServer.WINDOW_MODE_WINDOWED
+		)
+
+
+	# =====================
+	# AUDIO
+	# =====================
+	AudioServer.set_bus_volume_db(
+		AudioServer.get_bus_index("Master"),
+		linear_to_db(master_volume.value / 100.0)
+	)
+
+	AudioServer.set_bus_volume_db(
+		AudioServer.get_bus_index("Music"),
+		linear_to_db(music_volume.value / 100.0)
+	)
+
+	AudioServer.set_bus_volume_db(
+		AudioServer.get_bus_index("SFX"),
+		linear_to_db(sfx_volume.value / 100.0)
+	)
+
+
+func _on_back_pressed():
+	get_tree().change_scene_to_file("res://Scene/MainMenu.tscn")
+
+
+=== FILE: PrototipeGameJahit\Script\Sobekan.gd ===
+extends TextureButton
+
+signal sobekan_ditekan
+
+@export var ukuran_target: Vector2 = Vector2(150, 150)
+@export var skala_penanda: float = 1.0
+@export var rotasi_penanda_derajat: float = -90.0
+
+@onready var penanda = $Penanda
+var sudah_ditekan: bool = false
+
+func _ready():
+	pressed.connect(_saat_ditekan)
+	penanda.hide()
+	_sesuaikan_ukuran_node()
+
+func setup(tex_sobekan: Texture2D, tex_penanda: Texture2D):
+	if tex_sobekan != null:
+		texture_normal = tex_sobekan
+		
+	if tex_penanda != null:
+		penanda.texture = tex_penanda
+		
+	_sesuaikan_ukuran_node()
+
+func _sesuaikan_ukuran_node():
+	ignore_texture_size = true
+	stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
+	custom_minimum_size = ukuran_target
+	size = ukuran_target
+	
+	penanda.centered = true
+	penanda.position = ukuran_target / 2.0
+	penanda.rotation_degrees = rotasi_penanda_derajat
+	
+	if penanda.texture != null:
+		var tex_size = penanda.texture.get_size()
+		if tex_size.x > 0 and tex_size.y > 0:
+			var skala = min(ukuran_target.x / tex_size.x, ukuran_target.y / tex_size.y) * skala_penanda
+			penanda.scale = Vector2(skala, skala)
+			penanda.set_meta("juice_base_scale", penanda.scale)
+
+func _saat_ditekan():
+	if sudah_ditekan: return
+	
+	sudah_ditekan = true
+	penanda.show()
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	
+	# Game Juice saat sobekan ditandai
+	var pusat_tombol = global_position + (size * 0.5)
+	AudioManager.play_sfx_variasi("klik", 0.1)
+	Juice.pop(penanda, 1.35, 0.26)
+	Juice.flash(self, Color(1.5, 1.8, 1.5, 1.0), 0.22)
+	Juice.sparkle(get_parent(), pusat_tombol, Color(0.4, 1.0, 0.6), 14)
+	Juice.teks_melayang(get_parent(), pusat_tombol - Vector2(0, 20), "KETEMU!", Color(0.35, 1.0, 0.5))
+	
+	sobekan_ditekan.emit()
+
+
+=== FILE: PrototipeGameJahit\Script\TestHintScene.gd ===
+extends Node2D
+
+func _ready():
+	# Memberikan sedikit jeda agar game selesai dimuat sebelum dialog muncul
+	await get_tree().create_timer(0.5).timeout 
+	
+	# Panggil hint-nya!
+	$HintOverlay.mulai_tampilkan_hint()
+
+
+=== FILE: PrototipeGameJahit\Script\timer_global.gd ===
+extends TextureProgressBar
+
+signal waktu_habis
+
+@onready var waktu_internal = $WaktuInternal
+
+var durasi_maksimal: float = 10.0 
+var sedang_berjalan: bool = false
+var detik_terakhir_denyut: int = -1
+
+func _ready():
+	waktu_internal.timeout.connect(_pada_waktu_habis)
+	hide()
+
+func mulai_timer(durasi: float):
+	durasi_maksimal = durasi
+	max_value = durasi
+	value = durasi
+	detik_terakhir_denyut = -1
+	tint_progress = Color.WHITE
+	scale = Vector2.ONE
+	
+	waktu_internal.start(durasi)
+	sedang_berjalan = true
+	show()
+	AudioManager.play_sfx_loop("timer", -4.0)
+
+func hentikan_timer():
+	waktu_internal.stop()
+	sedang_berjalan = false
+	tint_progress = Color.WHITE
+	scale = Vector2.ONE
+	AudioManager.stop_sfx_loop("timer")
+
+func _process(_delta):
+	if sedang_berjalan:
+		value = waktu_internal.time_left
+		var rasio = value / max(0.01, durasi_maksimal)
+		
+		# Denyut panik & warna merah saat waktu tersisa < 30%
+		if rasio <= 0.3:
+			tint_progress = Color(1.0, 0.35, 0.35, 1.0)
+			var detik_bulat = int(ceil(value))
+			if detik_bulat != detik_terakhir_denyut:
+				detik_terakhir_denyut = detik_bulat
+				Juice.pop(self, 1.04, 0.18)
+		
+func kurangi_waktu(penalti: float):
+	if not sedang_berjalan: return
+	
+	Juice.flash(self, Color(1.8, 0.4, 0.4, 1.0), 0.25)
+	Juice.shake(self, 10.0, 0.22)
+	var tengah_bar = global_position + Vector2(size.x * 0.5, size.y + 20.0)
+	Juice.teks_melayang(get_parent(), tengah_bar, "-" + str(snapped(penalti, 0.1)) + "s!", Color(1.0, 0.3, 0.3))
+	
+	var sisa_waktu = waktu_internal.time_left - penalti
+	if sisa_waktu <= 0:
+		waktu_internal.stop()
+		_pada_waktu_habis()
+	else:
+		waktu_internal.start(sisa_waktu)
+		max_value = durasi_maksimal
+
+func _pada_waktu_habis():
+	sedang_berjalan = false
+	value = 0
+	AudioManager.stop_sfx_loop("timer")
+	AudioManager.play_sfx("time_out")
+	Juice.shake(self, 14.0, 0.3)
+	waktu_habis.emit()
+
+

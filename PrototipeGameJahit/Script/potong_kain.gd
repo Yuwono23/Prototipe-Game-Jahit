@@ -12,10 +12,10 @@ extends Control
 @onready var kain_rect = $VisualPotong/Kain 
 @onready var timer_global = $TimerGlobal
 @onready var latar_kain = $BackgroundKain
-
 @onready var node_hint = $HintOverlay
 
 @export var durasi_waktu: float = 10.0
+@export var penalti_salah: float = 1.5 # Pengurangan waktu (detik) saat potongan meleset
 signal minigame_selesai(sukses: bool)
 
 var kecepatan_indikator = 500.0
@@ -25,30 +25,30 @@ var batas_kanan = 0.0
 var target_progres = 3
 var progres_saat_ini = 0
 var game_aktif = false
+var sedang_finishing = false # Tetap menggambar sisa garis saat animasi potong terakhir berjalan
 
 func _ready():
-	# [BARU] Paksa node lintasan dan jejak ke titik 0 agar sejajar dengan kain
+	timer_global.waktu_habis.connect(_waktu_habis)
+	
 	jalur_pola.position = Vector2.ZERO
 	jejak_potongan.position = Vector2.ZERO
 	if GlobalData.tekstur_kain_terpilih != null:
 		latar_kain.texture = GlobalData.tekstur_kain_terpilih
 	_buat_jalur_otomatis(kain_rect.texture)
 	
-	batas_kiri = bg_bar.global_position.x
-	batas_kanan = bg_bar.global_position.x + bg_bar.size.x - indikator.size.x
-	
 	jejak_potongan.clear_points()
 	jejak_potongan.add_point(pengikut_jalur.position)
-	
-	# [BARU] Pastikan gunting dalam posisi diam/terbuka di awal
 	gunting_besar.play("diam")
 	
 	node_hint.hint_selesai.connect(_mulai_minigame)
 	node_hint.mulai_tampilkan_hint()
 
 func _mulai_minigame():
-	print("Hint selesai, gameplay & timer minigame resmi dimulai!")
-	game_aktif = true 
+	batas_kiri = bg_bar.global_position.x
+	batas_kanan = bg_bar.global_position.x + bg_bar.size.x - indikator.size.x
+	
+	game_aktif = true
+	sedang_finishing = false
 	timer_global.mulai_timer(durasi_waktu)
 
 func _buat_jalur_otomatis(tekstur: Texture2D):
@@ -80,8 +80,26 @@ func _buat_jalur_otomatis(tekstur: Texture2D):
 			kurva_baru.add_point(kurva_baru.get_point_position(0))
 			
 		jalur_pola.curve = kurva_baru
+
+func _input(event):
+	if not game_aktif: return
+	
+	var ditekan = event.is_action_pressed("ui_accept") or \
+				  (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.is_pressed()) or \
+				  (event is InputEventScreenTouch and event.pressed)
+				
+	if ditekan:
+		get_viewport().set_input_as_handled()
+		_cek_potongan()
 		
 func _process(delta):
+	# Tetap menggambar jejak garis jika gunting masih bergerak menyelesaikan potongan terakhir
+	if game_aktif or sedang_finishing:
+		if jejak_potongan.get_point_count() > 0:
+			var posisi_terakhir = jejak_potongan.get_point_position(jejak_potongan.get_point_count() - 1)
+			if posisi_terakhir.distance_to(pengikut_jalur.position) > 2.0: 
+				jejak_potongan.add_point(pengikut_jalur.position)
+				
 	if not game_aktif: return
 	
 	indikator.global_position.x += kecepatan_indikator * arah * delta
@@ -92,14 +110,6 @@ func _process(delta):
 	elif indikator.global_position.x <= batas_kiri:
 		arah = 1
 		indikator.global_position.x = batas_kiri
-
-	if Input.is_action_just_pressed("ui_accept"):
-		_cek_potongan()
-	
-	if jejak_potongan.get_point_count() > 0:
-		var posisi_terakhir = jejak_potongan.get_point_position(jejak_potongan.get_point_count() - 1)
-		if posisi_terakhir.distance_to(pengikut_jalur.position) > 3.0: 
-			jejak_potongan.add_point(pengikut_jalur.position)
 
 func _cek_potongan():
 	var posisi_tengah_jarum = indikator.global_position.x + (indikator.size.x / 2.0)
@@ -113,13 +123,21 @@ func _cek_potongan():
 
 func _sukses_memotong():
 	progres_saat_ini += 1
-	
-	# [BARU] Mulai animasi buka-tutup gunting saat tombol ditekan dengan benar
 	gunting_besar.play("potong")
+	
+	Juice.flash(zona_hijau, Color(1.8, 2.0, 1.8, 1.0), 0.2)
+	Juice.pop(bg_bar, 1.06, 0.2)
+	Juice.sparkle(self, gunting_besar.global_position, Color(0.4, 1.0, 0.5), 14)
+	Juice.teks_melayang(self, bg_bar.global_position + Vector2(bg_bar.size.x * 0.5, -30), "PRESISI!", Color(0.35, 1.0, 0.45))
+	
+	var tween_zoom = create_tween()
+	tween_zoom.tween_property(kamera, "zoom", Vector2(1.04, 1.04), 0.08).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tween_zoom.tween_property(kamera, "zoom", Vector2.ONE, 0.16).set_trans(Tween.TRANS_SINE)
 	
 	if progres_saat_ini <= target_progres:
 		var centang = wadah_centang.get_child(progres_saat_ini - 1)
-		centang.modulate = Color(0.0, 0.705, 0.118, 1.0) 
+		centang.modulate = Color(0.0, 0.705, 0.118, 1.0)
+		Juice.pop(centang, 1.35, 0.28)
 	
 	var rasio_target = float(progres_saat_ini) / float(target_progres)
 	
@@ -127,20 +145,35 @@ func _sukses_memotong():
 	tween.tween_property(pengikut_jalur, "progress_ratio", rasio_target, 0.25)
 	
 	if progres_saat_ini >= target_progres:
+		game_aktif = false
+		sedang_finishing = true
+		timer_global.hentikan_timer()
+		AudioManager.play_sfx("gunting_robek")
+		Juice.sparkle(self, kain_rect.global_position + kain_rect.size * 0.5, Color(1.0, 0.9, 0.3), 26)
 		tween.finished.connect(func():
-			gunting_besar.play("diam") # [BARU] Hentikan gunting di akhir level
-			timer_global.hentikan_timer()
-			set_process(false)
+			# Kunci titik akhir potongan agar jalur tertutup penuh
+			jejak_potongan.add_point(pengikut_jalur.position)
+			sedang_finishing = false
+			gunting_besar.play("diam")
 			minigame_selesai.emit(true)
-			print("Potongan Selesai!")
 		)
 	else:
-		# [BARU] Hentikan gunting dan kembalikan ke posisi terbuka setelah pergerakan titik ini selesai
+		AudioManager.play_sfx_variasi("cutting", 0.08)
 		tween.finished.connect(func():
 			gunting_besar.play("diam")
 		)
 
 func _gagal_memotong():
+	AudioManager.play_sfx("salah")
+	Juice.flash(bg_bar, Color(1.8, 0.4, 0.4, 1.0), 0.22)
+	Juice.shake($UI_SkillCheck, 14.0, 0.22)
+	Juice.teks_melayang(self, bg_bar.global_position + Vector2(bg_bar.size.x * 0.5, -30), "MELENCENG!", Color(1.0, 0.35, 0.35))
+	
+	_getar_kamera()
+	# Kurangi waktu timer sebagai penalti salah potong
+	timer_global.kurangi_waktu(penalti_salah)
+
+func _getar_kamera():
 	var tween_kamera = create_tween()
 	for i in range(6):
 		var offset_acak = Vector2(randf_range(-15, 15), randf_range(-15, 15))
@@ -148,8 +181,9 @@ func _gagal_memotong():
 	tween_kamera.tween_property(kamera, "offset", Vector2.ZERO, 0.05)
 	
 func _waktu_habis():
-	set_process(false) 
+	if not game_aktif: return
+	game_aktif = false
+	sedang_finishing = false
 	timer_global.hentikan_timer()
-	_gagal_memotong() 
+	_getar_kamera()
 	minigame_selesai.emit(false)
-	print("Waktu habis! Gagal memotong sesuai pola.")
