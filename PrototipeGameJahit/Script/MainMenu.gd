@@ -20,4 +20,4 @@ func _on_setting_pressed():
 
 func _on_credit_pressed():
 	AudioManager.play_sfx("klik")
-	print("Credits dibuka")
+	get_tree().change_scene_to_file("res://Scene/CreditMenu.tscn")

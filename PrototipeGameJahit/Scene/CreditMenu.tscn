@@ -1,0 +1,40 @@
+[gd_scene format=3 uid="uid://diddd78y4r854"]
+
+[ext_resource type="Script" uid="uid://cjx0f0aqy0yne" path="res://Scene/credit_menu.gd" id="1_xxhjd"]
+[ext_resource type="Texture2D" uid="uid://cbfhc7mdb6lty" path="res://Asset/UI/Credit/BG.png" id="1_ysa2b"]
+[ext_resource type="Texture2D" uid="uid://igkgag57chto" path="res://Asset/UI/Level Section/Back.png" id="3_0t38p"]
+[ext_resource type="Texture2D" uid="uid://nkv8v23cdgmx" path="res://Asset/UI/Credit/KREDITT.png" id="3_xxhjd"]
+
+[node name="CreditMenu" type="Control" unique_id=1316110644]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_xxhjd")
+
+[node name="TextureRect" type="TextureRect" parent="." unique_id=1474597394]
+layout_mode = 0
+offset_right = 2220.0
+offset_bottom = 1327.0
+texture = ExtResource("1_ysa2b")
+
+[node name="TextureRect2" type="TextureRect" parent="." unique_id=1609747797]
+layout_mode = 0
+offset_left = 268.0
+offset_top = -60.0
+offset_right = 1654.0
+offset_bottom = 2401.5361
+texture = ExtResource("3_xxhjd")
+
+[node name="Button" type="Button" parent="." unique_id=1692427647]
+layout_mode = 0
+offset_left = 39.0
+offset_top = 40.0
+offset_right = 223.0
+offset_bottom = 224.0
+icon = ExtResource("3_0t38p")
+flat = true
+icon_alignment = 1
+expand_icon = true
