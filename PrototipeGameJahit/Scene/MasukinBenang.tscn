@@ -1,10 +1,13 @@
 [gd_scene format=3 uid="uid://2sg6rjo75wop"]
 
 [ext_resource type="Script" uid="uid://qv3rgg03x7d8" path="res://Script/masukin_benang.gd" id="1_coyjb"]
-[ext_resource type="Texture2D" uid="uid://ct6ydg4efrq3b" path="res://Asset/Placeholder/pngwing.com.png" id="2_lk771"]
-[ext_resource type="Texture2D" uid="uid://bffxibxscosb7" path="res://Asset/Placeholder/pngwing.com (1).png" id="3_syxlu"]
 [ext_resource type="PackedScene" uid="uid://cv5n5e42vxxnw" path="res://Scene/TimerGlobal.tscn" id="4_fayku"]
+[ext_resource type="Texture2D" uid="uid://cbd0ogpae6e4u" path="res://Asset/Level1/Lara/MasukinJarum/Patch_Inner eye.png" id="4_widim"]
 [ext_resource type="PackedScene" uid="uid://4yvyjymxqehv" path="res://Scene/Hint.tscn" id="5_lk771"]
+[ext_resource type="Texture2D" uid="uid://cei771witf451" path="res://Asset/Level1/Lara/MasukinJarum/Patch_Face.png" id="5_lkje8"]
+[ext_resource type="Texture2D" uid="uid://dliic7k7llbj5" path="res://Asset/Level1/Lara/MasukinJarum/Patch_eye.png" id="6_83x3d"]
+[ext_resource type="Texture2D" uid="uid://b2d04svvile2w" path="res://Asset/Level1/Lara/MasukinJarum/Jarum.png" id="7_2a8bw"]
+[ext_resource type="Texture2D" uid="uid://doqxvcah1o5iv" path="res://Asset/Level1/Lara/MasukinJarum/Hand_Thread.png" id="8_ie6ao"]
 
 [node name="MasukinBenang" type="Control" unique_id=1563666824]
 layout_mode = 3
@@ -15,6 +18,51 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_coyjb")
 
+[node name="KlipMata" type="TextureRect" parent="." unique_id=1791201410]
+clip_children = 2
+layout_mode = 0
+offset_right = 1920.0
+offset_bottom = 1080.0
+texture = ExtResource("4_widim")
+
+[node name="WajahPatch" type="TextureRect" parent="." unique_id=1401759775]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = ExtResource("5_lkje8")
+
+[node name="BolaMata" type="TextureRect" parent="WajahPatch" unique_id=188232519]
+layout_mode = 0
+offset_left = 224.0
+offset_top = 170.0
+offset_right = 2144.0
+offset_bottom = 1250.0
+scale = Vector2(0.7, 0.7)
+texture = ExtResource("6_83x3d")
+
+[node name="WadahJarum" type="Control" parent="." unique_id=1546820770]
+anchors_preset = 0
+offset_left = 584.0
+offset_top = 236.0
+offset_right = 1812.0
+offset_bottom = 1128.0
+
+[node name="GambarJarum" type="Sprite2D" parent="WadahJarum" unique_id=23193091]
+position = Vector2(632, 757)
+scale = Vector2(0.571875, 0.5625)
+texture = ExtResource("7_2a8bw")
+
+[node name="GambarBenang" type="Sprite2D" parent="WadahJarum" unique_id=1323510317]
+position = Vector2(505, 923)
+scale = Vector2(1.2373554, 1.2373554)
+texture = ExtResource("8_ie6ao")
+
+[node name="HintOverlay" parent="." unique_id=103747666 instance=ExtResource("5_lk771")]
+visible = false
+
 [node name="BarKetenangan" type="ProgressBar" parent="." unique_id=1062084736]
 layout_mode = 0
 offset_left = 105.0
@@ -24,24 +72,6 @@ offset_bottom = 775.0
 fill_mode = 3
 show_percentage = false
 
-[node name="WadahJarum" type="Control" parent="." unique_id=1546820770]
-anchors_preset = 0
-offset_left = 365.0
-offset_top = 185.0
-offset_right = 1593.0
-offset_bottom = 1077.0
-
-[node name="GambarJarum" type="Sprite2D" parent="WadahJarum" unique_id=23193091]
-position = Vector2(200, 500)
-rotation = 2.2392573
-scale = Vector2(0.5, 0.5)
-texture = ExtResource("2_lk771")
-
-[node name="GambarBenang" type="Sprite2D" parent="WadahJarum" unique_id=1323510317]
-position = Vector2(650, 400)
-scale = Vector2(0.5364583, 0.5364583)
-texture = ExtResource("3_syxlu")
-
 [node name="TimerGlobal" parent="." unique_id=1847264071 instance=ExtResource("4_fayku")]
 layout_mode = 0
 anchors_preset = 0
@@ -50,5 +80,3 @@ anchor_right = 0.0
 offset_left = 0.0
 offset_right = 1851.0
 grow_horizontal = 1
-
-[node name="HintOverlay" parent="." unique_id=103747666 instance=ExtResource("5_lk771")]

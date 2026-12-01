@@ -4,19 +4,35 @@ signal minigame_selesai(sukses: bool)
 
 @onready var bar_ketenangan = $BarKetenangan
 @onready var wadah_jarum = $WadahJarum
+@onready var sprite_jarum: Sprite2D = $WadahJarum/GambarJarum
+@onready var sprite_benang: Sprite2D = $WadahJarum/GambarBenang
 @onready var timer_global = $TimerGlobal
 @onready var node_hint = $HintOverlay
 
+@onready var bola_mata: Control = $WajahPatch/BolaMata
+
 @export var durasi_waktu: float = 10.0
 @export var ketenangan_berkurang_per_detik: float = 25.0
-@export var tambah_ketenangan_per_tap: float = 10
+@export var tambah_ketenangan_per_tap: float = 10.0
+
+@export_category("Pengaturan Gerak & Getaran")
+@export var getaran_maksimal_jarum: float = 16.0
+@export var getaran_maksimal_benang: float = 24.0
+@export var getaran_maksimal_mata: float = 10.0
+@export var titik_temu_lokal: Vector2 = Vector2(650.0, 620.0) # Titik pertemuan akhir di dalam WadahJarum
+@export var offset_akhir_benang: Vector2 = Vector2(-120.0, 210.0) # Koreksi agar ujung benang pas di lubang jarum
+@export var faktor_mata_ikut_tangan: float = 0.35
 
 var game_aktif: bool = false
 var posisi_awal_jarum: Vector2
-
+var posisi_awal_benang: Vector2
+var posisi_awal_mata: Vector2
 
 func _ready():
-	posisi_awal_jarum = wadah_jarum.position
+	posisi_awal_jarum = sprite_jarum.position
+	posisi_awal_benang = sprite_benang.position
+	posisi_awal_mata = bola_mata.position
+	
 	timer_global.waktu_habis.connect(_kalah)
 	bar_ketenangan.value = 0
 	bar_ketenangan.max_value = 150
@@ -34,21 +50,45 @@ func _process(delta):
 	if bar_ketenangan.value > 0:
 		bar_ketenangan.value -= ketenangan_berkurang_per_detik * delta
 		
-	_aplikasikan_getaran()
+	_perbarui_posisi_dan_getaran()
 
-func _aplikasikan_getaran():
-	var level_stres = 1.0 - (bar_ketenangan.value / bar_ketenangan.max_value)
-	var intensitas_maksimal = 20.0
+func _perbarui_posisi_dan_getaran():
+	var rasio_tenang = clamp(bar_ketenangan.value / max(1.0, bar_ketenangan.max_value), 0.0, 1.0)
+	var level_stres = 1.0 - rasio_tenang
 	
-	if level_stres > 0.05:
-		var getaran_acak_x = randf_range(-1.0, 1.0) * intensitas_maksimal * level_stres
-		var getaran_acak_y = randf_range(-1.0, 1.0) * intensitas_maksimal * level_stres
-		wadah_jarum.position = posisi_awal_jarum + Vector2(getaran_acak_x, getaran_acak_y)
-	else:
-		wadah_jarum.position = posisi_awal_jarum
+	# Jarum menuju titik_temu_lokal, tangan menuju titik_temu_lokal + offset_akhir_benang
+	var tujuan_akhir_jarum = titik_temu_lokal
+	var tujuan_akhir_benang = titik_temu_lokal + offset_akhir_benang
+	
+	var target_jarum = posisi_awal_jarum.lerp(tujuan_akhir_jarum, rasio_tenang)
+	var target_benang = posisi_awal_benang.lerp(tujuan_akhir_benang, rasio_tenang)
+	
+	var getar_jarum = Vector2.ZERO
+	var getar_benang = Vector2.ZERO
+	var getar_mata = Vector2.ZERO
+	
+	if level_stres > 0.02:
+		getar_jarum = Vector2(
+			randf_range(-1.0, 1.0) * getaran_maksimal_jarum * level_stres,
+			randf_range(-1.0, 1.0) * getaran_maksimal_jarum * level_stres
+		)
+		getar_benang = Vector2(
+			randf_range(-1.0, 1.0) * getaran_maksimal_benang * level_stres,
+			randf_range(-1.0, 1.0) * getaran_maksimal_benang * level_stres
+		)
+		getar_mata = Vector2(
+			randf_range(-1.0, 1.0) * getaran_maksimal_mata * level_stres,
+			randf_range(-1.0, 1.0) * getaran_maksimal_mata * level_stres
+		)
+	
+	sprite_jarum.position = target_jarum + getar_jarum
+	sprite_benang.position = target_benang + getar_benang
+	
+	# Mata Patch mengikuti perpindahan tangan + getarannya
+	var perpindahan_tangan = sprite_benang.position - posisi_awal_benang
+	bola_mata.position = posisi_awal_mata + (perpindahan_tangan * faktor_mata_ikut_tangan) + getar_mata
 
 func _input(event):
-	
 	if not game_aktif: return
 	
 	var ditekan = event.is_action_pressed("ui_accept") or \
@@ -59,16 +99,22 @@ func _input(event):
 		get_viewport().set_input_as_handled()
 		bar_ketenangan.value += tambah_ketenangan_per_tap
 		
+		var rasio_tenang = bar_ketenangan.value / max(1.0, bar_ketenangan.max_value)
+		AudioManager.play_sfx("klik", -2.0, 0.85 + (rasio_tenang * 0.4))
+		Juice.pop(bar_ketenangan, 1.08, 0.16)
+		Juice.flash(bar_ketenangan, Color(1.3, 1.6, 1.4, 1.0), 0.14)
+		
 		if bar_ketenangan.value >= bar_ketenangan.max_value:
 			_menang()
-	var rasio_tenang = bar_ketenangan.value / max(1.0, bar_ketenangan.max_value)
-	AudioManager.play_sfx("klik", -2.0, 0.85 + (rasio_tenang * 0.4))
-	Juice.pop(bar_ketenangan, 1.08, 0.16)
-	Juice.flash(bar_ketenangan, Color(1.3, 1.6, 1.4, 1.0), 0.14)
 	
 func _menang():
 	if not game_aktif: return
 	game_aktif = false
+	
+	# Kunci posisi akhir tepat saat benang masuk ke jarum tanpa getaran
+	bar_ketenangan.value = bar_ketenangan.max_value
+	_perbarui_posisi_dan_getaran()
+	
 	timer_global.hentikan_timer()
 	AudioManager.play_sfx("benar")
 

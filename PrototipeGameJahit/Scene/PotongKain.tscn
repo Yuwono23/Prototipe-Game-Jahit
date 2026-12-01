@@ -9,6 +9,8 @@
 [ext_resource type="Texture2D" uid="uid://dnu3xik03bvd0" path="res://Asset/Animation/Gunting/Tak berjudul530_20260924032555.png" id="6_hijlh"]
 [ext_resource type="PackedScene" uid="uid://4yvyjymxqehv" path="res://Scene/Hint.tscn" id="7_84fys"]
 [ext_resource type="Texture2D" uid="uid://bo45s45vntcq5" path="res://Asset/Animation/Gunting/Tak berjudul530_20260924032559.png" id="7_gorg0"]
+[ext_resource type="Texture2D" uid="uid://cep4ig1eouhek" path="res://Asset/Hint/Tak berjudul515_20261201073110.png" id="10_mi1n5"]
+[ext_resource type="Texture2D" uid="uid://brpbrm8ky1q41" path="res://Asset/Hint/Tak berjudul515_20261201073241.png" id="11_jxoti"]
 
 [sub_resource type="Curve2D" id="Curve2D_4kw2o"]
 
@@ -208,3 +210,6 @@ layout_mode = 1
 [node name="HintOverlay" parent="." unique_id=103747666 instance=ExtResource("7_84fys")]
 visible = false
 judul_dialog_tutorial = "hint_potong_kain"
+teks_petunjuk = "Potong Kainnya"
+tekstur_gambar1 = ExtResource("10_mi1n5")
+tekstur_gambar2 = ExtResource("11_jxoti")

@@ -105,6 +105,8 @@
 [ext_resource type="Texture2D" uid="uid://c3txk8jensrst" path="res://Asset/Animation/PatchShocked/Patch_S_8.png" id="100_872x3"]
 [ext_resource type="Texture2D" uid="uid://c844m8rdyghg3" path="res://Asset/Animation/PatchShocked/Patch_S_9.png" id="101_lmj6r"]
 [ext_resource type="Texture2D" uid="uid://dmsnsl0lekv1p" path="res://Asset/Animation/PatchShocked/Patch_S_10.png" id="102_q0x0t"]
+[ext_resource type="Texture2D" uid="uid://m5btau0qyai8" path="res://Asset/Hint/Tak berjudul661_20261201074121.png" id="106_b18jo"]
+[ext_resource type="Texture2D" uid="uid://cbanlr4myx2gc" path="res://Asset/Hint/Tak berjudul661_20261201074415.png" id="107_trlui"]
 
 [sub_resource type="SpriteFrames" id="SpriteFrames_rjekw"]
 animations = [{
@@ -487,3 +489,6 @@ layout_mode = 1
 [node name="HintOverlay" parent="." unique_id=103747666 instance=ExtResource("3_htijc")]
 visible = false
 judul_dialog_tutorial = "hint_jahit_kain"
+teks_petunjuk = "Jahit Kainnya"
+tekstur_gambar1 = ExtResource("106_b18jo")
+tekstur_gambar2 = ExtResource("107_trlui")
