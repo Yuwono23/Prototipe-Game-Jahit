@@ -10,8 +10,9 @@
 [ext_resource type="Texture2D" uid="uid://2vjswa4tox3l" path="res://Asset/Level1/Lara/Kancing/Sprite kancing/Tak berjudul576_20261109002634.png" id="5_veemv"]
 [ext_resource type="Texture2D" uid="uid://cal4gnckmacgc" path="res://Asset/Level1/Lara/Kancing/Sprite kancing/Tak berjudul576_20261109002637.png" id="6_odbp3"]
 [ext_resource type="PackedScene" uid="uid://4yvyjymxqehv" path="res://Scene/Hint.tscn" id="6_q4hy0"]
-[ext_resource type="Texture2D" uid="uid://dynq2syxqmqfx" path="res://Asset/Placeholder/DESAIN ANEH WPPG (9).png" id="8_veemv"]
 [ext_resource type="Texture2D" uid="uid://cxokj38ogiift" path="res://Asset/Level1/Lara/PenandaSobek/Tak berjudul574_20261109004702.png" id="9_odbp3"]
+[ext_resource type="Texture2D" uid="uid://b8viq4xssoeek" path="res://Asset/Hint/Tak berjudul660_20261130231439.png" id="12_2db5n"]
+[ext_resource type="Texture2D" uid="uid://cw3yxyg61ferc" path="res://Asset/Hint/Tak berjudul660_20261130231451.png" id="13_lrvbr"]
 
 [node name="PasangKancing" type="Control" unique_id=1333725567]
 layout_mode = 3
@@ -37,7 +38,6 @@ offset_left = -2531.0
 offset_top = -966.0
 offset_right = 3552.272
 offset_bottom = 5084.0
-texture = ExtResource("8_veemv")
 
 [node name="Kotak Kancing" type="TextureRect" parent="Meja" unique_id=2026237391]
 layout_mode = 0
@@ -132,3 +132,7 @@ layout_mode = 1
 
 [node name="HintOverlay" parent="." unique_id=103747666 instance=ExtResource("6_q4hy0")]
 visible = false
+teks_petunjuk = "Jahit Kancingnya
+"
+tekstur_gambar1 = ExtResource("12_2db5n")
+tekstur_gambar2 = ExtResource("13_lrvbr")

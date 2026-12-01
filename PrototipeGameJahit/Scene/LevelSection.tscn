@@ -156,6 +156,7 @@ offset_left = 524.0751
 offset_top = 360.15503
 offset_right = 874.0751
 offset_bottom = 710.155
+theme_override_font_sizes/font_size = 16
 text = "1"
 
 [node name="Section3" type="TextureButton" parent="." unique_id=1945668933]

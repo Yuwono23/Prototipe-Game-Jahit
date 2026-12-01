@@ -3,15 +3,15 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cgit17b082wt0"
-path="res://.godot/imported/Lara_Neutral.png-771d35657d4ccd063465d533a5b76199.ctex"
+path="res://.godot/imported/lara_neutral.png-e484b068ef4d39394d9ffca7a0176a65.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://Asset/Character/Lara_Neutral.png"
-dest_files=["res://.godot/imported/Lara_Neutral.png-771d35657d4ccd063465d533a5b76199.ctex"]
+source_file="res://Asset/Character/lara_neutral.png"
+dest_files=["res://.godot/imported/lara_neutral.png-e484b068ef4d39394d9ffca7a0176a65.ctex"]
 
 [params]
 

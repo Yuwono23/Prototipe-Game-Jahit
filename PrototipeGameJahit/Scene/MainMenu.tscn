@@ -3,7 +3,7 @@
 [ext_resource type="Script" uid="uid://cyfnhdaoxcnwd" path="res://Script/MainMenu.gd" id="1_rrxvj"]
 [ext_resource type="FontFile" uid="uid://cy38axyhspja0" path="res://Asset/Font/Bubble/robaga_rounded/Robaga Rounded Bold.otf" id="2_6o0c3"]
 [ext_resource type="Texture2D" uid="uid://bjpov5xwu5i5d" path="res://Asset/UI/button.png" id="2_c6fb4"]
-[ext_resource type="Texture2D" uid="uid://dps0a5y70gugr" path="res://Asset/UI/WhatsApp Image 2026-11-22 at 2.25.14 PM.jpeg" id="2_d4yab"]
+[ext_resource type="Texture2D" uid="uid://rthfqe12um1n" path="res://Asset/Tak berjudul577_20261110183815 (1).png" id="2_d4yab"]
 
 [sub_resource type="Image" id="Image_a8elu"]
 data = {

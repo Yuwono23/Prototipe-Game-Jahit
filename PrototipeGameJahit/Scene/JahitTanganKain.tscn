@@ -5,7 +5,9 @@
 [ext_resource type="Texture2D" uid="uid://c01c74xpeiyfc" path="res://Asset/Level1/Lara/Menjahit/meja.png" id="2_gtkg8"]
 [ext_resource type="PackedScene" uid="uid://cv5n5e42vxxnw" path="res://Scene/TimerGlobal.tscn" id="3_gtkg8"]
 [ext_resource type="PackedScene" uid="uid://4yvyjymxqehv" path="res://Scene/Hint.tscn" id="4_2tnvu"]
+[ext_resource type="Texture2D" uid="uid://bampnhp7rqehg" path="res://Asset/Hint/Tak berjudul660_20261130234000.png" id="6_7oyep"]
 [ext_resource type="Texture2D" uid="uid://c414h4kq7e0nb" path="res://Asset/Level1/Lara/Menjahit/Tak berjudul572_20261108225012.png" id="6_uceed"]
+[ext_resource type="Texture2D" uid="uid://dhmwtau2x16vc" path="res://Asset/Hint/Tak berjudul660_20261130234115.png" id="7_2hum0"]
 
 [node name="JahitTanganKain" type="Control" unique_id=963083148]
 layout_mode = 3
@@ -84,6 +86,9 @@ grow_horizontal = 1
 
 [node name="HintOverlay" parent="." unique_id=103747666 instance=ExtResource("4_2tnvu")]
 visible = false
+teks_petunjuk = "Jahit Sobeknya"
+tekstur_gambar1 = ExtResource("6_7oyep")
+tekstur_gambar2 = ExtResource("7_2hum0")
 
 [node name="JarumJahit" type="Sprite2D" parent="." unique_id=1086524234]
 position = Vector2(1789, 719)

@@ -13,6 +13,8 @@
 [ext_resource type="Texture2D" uid="uid://bwdvyc52xtkr0" path="res://Asset/Level1/Lara/KumpulinKancing/Tak berjudul563_20261109001619.png" id="8_tt6xc"]
 [ext_resource type="Texture2D" uid="uid://duahjiqmqj625" path="res://Asset/Level1/Lara/KumpulinKancing/Tak berjudul565_20261103123451.png" id="9_uy004"]
 [ext_resource type="Texture2D" uid="uid://c4hetgypjloog" path="res://Asset/Level1/Lara/KumpulinKancing/patch_hands.png" id="11_nvg2t"]
+[ext_resource type="Texture2D" uid="uid://cslx0620d4v06" path="res://Asset/Hint/Tak berjudul660_20261130233306.png" id="14_n7uip"]
+[ext_resource type="Texture2D" uid="uid://cyfg5bg4npue8" path="res://Asset/Hint/Tak berjudul660_20261130233324.png" id="15_dd8sv"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_sshc3"]
 size = Vector2(268.5, 212)
@@ -90,3 +92,6 @@ horizontal_alignment = 1
 
 [node name="HintOverlay" parent="." unique_id=103747666 instance=ExtResource("6_sshc3")]
 visible = false
+teks_petunjuk = "Tangkap Kancingnya"
+tekstur_gambar1 = ExtResource("14_n7uip")
+tekstur_gambar2 = ExtResource("15_dd8sv")

@@ -1,7 +1,6 @@
 [gd_scene format=3 uid="uid://bhr4ygmqt26rv"]
 
 [ext_resource type="Script" uid="uid://brdw0edxhgj4d" path="res://Script/CariSobekan.gd" id="1_85lq4"]
-[ext_resource type="Texture2D" uid="uid://dynq2syxqmqfx" path="res://Asset/Placeholder/DESAIN ANEH WPPG (9).png" id="2_2irjw"]
 [ext_resource type="PackedScene" uid="uid://sh8o1y4eomgo" path="res://Scene/Sobekan.tscn" id="2_xo0ba"]
 [ext_resource type="Texture2D" uid="uid://ddmuvvnp26esp" path="res://Asset/Level1/Lara/PenandaSobek/meja (1).png" id="3_ju4d1"]
 [ext_resource type="Texture2D" uid="uid://3gho0pdd5kib" path="res://Asset/Level1/Lara/PenandaSobek/Sobekan/Tak berjudul571_20261108225216.png" id="3_ppitd"]
@@ -20,6 +19,8 @@
 [ext_resource type="Texture2D" uid="uid://da1d6e1xt1y0x" path="res://Asset/Level1/Lara/PenandaSobek/Penanda/NandainDoang/Tak berjudul571_20261108231828.png" id="12_oku0l"]
 [ext_resource type="Texture2D" uid="uid://0dc2g2xrw0vi" path="res://Asset/Level1/Lara/PenandaSobek/Penanda/NandainDoang/Tak berjudul571_20261108231832.png" id="13_pcb4i"]
 [ext_resource type="Texture2D" uid="uid://dhk5cdhbb7ohn" path="res://Asset/Level1/Lara/PenandaSobek/Penanda/NandainDoang/Tak berjudul571_20261108231836.png" id="14_n7t7u"]
+[ext_resource type="Texture2D" uid="uid://j8d0bdrvjb2b" path="res://Asset/Level1/Lara/Tak berjudul568_0000-29-22_20261130200401.png" id="18_x0ql5"]
+[ext_resource type="Texture2D" uid="uid://uf0ii7r2mowl" path="res://Asset/Hint/Tak berjudul660_20261130234246.png" id="21_4tv4j"]
 
 [node name="CariSobekan" type="Control" unique_id=756259119]
 layout_mode = 3
@@ -64,21 +65,21 @@ stretch_mode = 5
 
 [node name="Baju" type="TextureRect" parent="." unique_id=546980208]
 layout_mode = 1
-anchors_preset = 8
-anchor_left = 0.5
+anchors_preset = -1
+anchor_left = 0.60700005
 anchor_top = 0.5
-anchor_right = 0.5
+anchor_right = 0.60700005
 anchor_bottom = 0.5
-offset_left = -617.0
-offset_top = -545.0
-offset_right = 480.0
-offset_bottom = 546.0
+offset_left = -1528.4401
+offset_top = -769.0
+offset_right = 959.9923
+offset_bottom = 645.0
 grow_horizontal = 2
 grow_vertical = 2
-texture = ExtResource("2_2irjw")
+texture = ExtResource("18_x0ql5")
 
 [node name="WadahTitik" type="Node2D" parent="Baju" unique_id=1040413576]
-position = Vector2(-411.5, 5.5)
+position = Vector2(295, 186)
 
 [node name="Marker2D" type="Marker2D" parent="Baju/WadahTitik" unique_id=37785006]
 position = Vector2(602, 334)
@@ -115,3 +116,5 @@ grow_horizontal = 1
 
 [node name="HintOverlay" parent="." unique_id=103747666 instance=ExtResource("5_pbk4l")]
 visible = false
+teks_petunjuk = "Cari Sobekan"
+tekstur_gambar1 = ExtResource("21_4tv4j")

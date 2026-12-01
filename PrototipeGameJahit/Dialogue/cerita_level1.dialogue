@@ -1,19 +1,45 @@
 ~ intro
-Patch: Selamat datang di toko jahit! Ada yang bisa kubantu? #layout=dua #kiri=patch #kanan=lara_neutral #fokus=kiri #bg=toko_baju
-Lara: Halo! Aku Lara. Tolong bantu perbaiki jaket kesayanganku ini, ya. #kanan=lara_neutral #fokus=kanan
-Lara: Bagian kainnya ada yang sobek, dan beberapa kancingnya juga copot karena tersangkut kemarin. #kanan=lara_think #fokus=kanan
-Patch: Siap, Kak Lara! Serahkan padaku, akan kubuat rapi seperti baru lagi! #fokus=kiri
-Lara: Terima kasih banyak! Aku tunggu hasilnya, ya. #kanan=lara_happy #fokus=kanan
+Patch: (Melirik ke pintu) Eh, ada pelanggan ya? #layout=dua #kiri=patch #kanan=none #fokus=kiri #bg=toko_baju
+???: (Melangkah masuk sambil menggendong baju robek di lengannya) #kanan=lara_neutral #fokus=kanan
+Lara: Sore tampan, namaku Lara. #kanan=lara_happy #fokus=kanan
+Patch: (Kaget, buru-buru nyelipin jarum, lalu salting) E-eh?! Selamat datang di Patch Up! Namaku Patch! #fokus=kiri
+Lara: (Sedikit meringis melihat ekspresi Patch) Aku ingin memperbaiki baju ini. #kanan=lara_unamused #fokus=kanan
+Lara: Jahitannya udah pada copot, terus beberapa kancingnya ilang ketiup angin reruntuhan. #kanan=lara_think #fokus=kanan
+Lara: (Menatap Patch) Apakah kamu bisa membantuku? #kanan=lara_neutral #fokus=kanan
+Patch: (Gagap) P-permak baju? B-bisa kok! Sini, coba kulihat bagian mana yang robek... #fokus=kiri
+Lara: (Senyum tipis, meraba kain dan kancing baju yang ia pegang) Aku mau kancingnya diganti pakai yang lebih kuat. #kanan=lara_neutral #fokus=kanan
+Lara: Baju ini... punya adikku. Dia udah gak ada gara-gara radiasi meteor. #kanan=lara_emotional #fokus=kanan
+Lara: (Menatap Patch lagi sambil memeluk baju itu erat) Aku ingin membawa ini kemanapun aku pergi, agar aku dapat merasakan keberadaan adikku kemanapun aku pergi. #kanan=lara_emotional #fokus=kanan
+Patch: Oh... begitu ceritanya, maaf jika terlalu ikut campur. #fokus=kiri
+Lara: Haha santai saja Patch, baju ini seperti jimatku ketika berpergian. #kanan=lara_happy #fokus=kanan
+Lara: Lagipula tidak terlalu banyak manusia yang aku temui belakangan ini. #kanan=lara_neutral #fokus=kanan
+Patch: (Di batin) Rupanya baju ini sangat penting baginya... #fokus=kiri
+Patch: Tenang aja! Bagian yang rusak bakal kupotong, kutambal yang rapi, terus kupasangin kancing paling kuat yang ada di sini! #fokus=kiri
 => END
 
 ~ evaluasi_lulus
-Lara: Wah... lihat jahitannya! Rapi banget dan kancingnya terpasang kuat! #layout=dua #kiri=patch #kanan=lara_happy #fokus=kanan #bg=toko_baju
-Patch: Hehe, senang dengarnya! Semoga jaketnya awet dipakai lagi, Kak Lara. #fokus=kiri
-Lara: Pasti! Ini bayarannya. Besok-besok kalau ada baju rusak, aku pasti ke sini lagi! #kanan=lara_happy #fokus=kanan
+Patch: (Menyerahkan baju yang sudah dipermak dengan tambalan rapi dan kancing baru yang mengilap) Ini dia! #layout=dua #kiri=patch #kanan=lara_neutral #fokus=kiri #bg=toko_baju
+Patch: (Menunjuk bagian jahitan dan kancing) Bagian yang melar udah kupotong, lipatannya kukasih jahitan penguat, terus kupasangin kancing logam anti-karat. #fokus=kiri
+Lara: Adikku... #kanan=lara_emotional #fokus=kanan
+Lara: (Mengelus tambalan dan kancing barunya) Jahitanmu pada baju ini membuatku merasa adikku baru memakai baju ini kemarin sore. #kanan=lara_emotional #fokus=kanan
+Lara: (Tersenyum hangat ke Patch) Terimakasih banyak ya, Patch... #kanan=lara_happy #fokus=kanan
+Patch: (Tersenyum lega) Sama-sama, Lara. Jaga baik-baik bajunya, aku tau bahwa adikmu selalu menemanimu kemanapun kamu bepergian. #fokus=kiri
+Lara: (Mengedipkan mata) Kamu udah jaga jimat berhargaku dengan baik. #kanan=lara_happy #fokus=kanan
+Lara: (Melangkah mundur sambil tersenyum tipis) Simpan tenaga jarimu ya. Kalau ketemu pengembara lain, bakal kurekomendasiin ke sini! #kanan=lara_happy #fokus=kanan
+Patch: (Tersenyum hangat) Sampai jumpa lagi, Lara! #fokus=kiri
 => END
 
 ~ evaluasi_gagal
-Lara: Hmm... sepertinya masih ada bagian yang kurang rapi dan kancingnya agak longgar, ya... #layout=dua #kiri=patch #kanan=lara_think #fokus=kanan #bg=toko_baju
-Patch: Aduh, maaf banget Kak Lara! Tadi aku agak terburu-buru mengerjakannya... #fokus=kiri
-Lara: Tidak apa-apa, lain kali lebih teliti lagi ya. Aku bawa pulang dulu jaketnya. #kanan=lara_unamused #fokus=kanan
+Patch: (Menyerahkan kembali baju yang sudah dipermak sambil menggaruk tengkuk canggung) E-eh... ini hasilnya. #layout=dua #kiri=patch #kanan=lara_neutral #fokus=kiri #bg=toko_baju
+Lara: (Memandangi baju di tangannya dengan alis berkerut) Patch... #kanan=lara_unamused #fokus=kanan
+Lara: (Menatap Patch tajam) Tolong bilang kalau mataku yang lagi bermasalah. #kanan=lara_unamused #fokus=kanan
+Lara: Atau kamu baru aja nyulap baju kenanganku jadi lap pel? #kanan=lara_unamused #fokus=kanan
+Patch: (Panik, meremas meteran kain) Eh?! A-ada yang salah ya?! #fokus=kiri
+Patch: (Salah tingkah) Maaf! Potongannya kependekan? Atau kancing barunya gampang copot? #fokus=kiri
+Lara: (Menghela napas panjang, menunjuk bagian kain dan kancing) Kancingnya miring, terus tambalan di bagian dadanya bikin bajunya kelihatan melintir! #kanan=lara_think #fokus=kanan
+Lara: (Nada menurun, menatap baju itu lirih) Baju kenangan adikku gak pantes jadi kayak gini. #kanan=lara_emotional #fokus=kanan
+Patch: (Wajahnya memerah malu, membungkuk berkali-kali) A-ampun, Lara! Aku keburu-buru pas motong kain sama masang kancingnya... #fokus=kiri
+Patch: (Mengambil napas, lalu mengangguk mantap) Kasih aku kesempatan sekali lagi! Jahitannya bakal kubongkar dan kupermak ulang dari awal! #fokus=kiri
+Lara: (Senyum tipis, mengelus kain baju adiknya) Benerin yang bener ya. #kanan=lara_neutral #fokus=kanan
+Lara: (Melirik Patch) Baju ini berarti banget buatku. #kanan=lara_emotional #fokus=kanan
 => END
